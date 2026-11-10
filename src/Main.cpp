@@ -16,8 +16,8 @@
 
 // The scale of the Game Boy screen in the initial window
 static constexpr uint32_t PIXEL_SIZE = 6;
-static constexpr uint32_t WIDTH = GAMEBOY_WIDTH * PIXEL_SIZE;
-static constexpr uint32_t HEIGHT = GAMEBOY_HEIGHT * PIXEL_SIZE;
+static constexpr uint32_t WIDTH = common::GAMEBOY_WIDTH * PIXEL_SIZE;
+static constexpr uint32_t HEIGHT = common::GAMEBOY_HEIGHT * PIXEL_SIZE;
 
 // Smallest ROM that still contains a full cartridge header
 static constexpr size_t MINIMUM_ROM_SIZE = 0x150;
@@ -40,7 +40,7 @@ enum ExitCode
 // before the queue is flushed to keep latency down.
 static constexpr uint8_t AUDIO_CHANNELS = 2;
 static constexpr uint16_t AUDIO_DEVICE_BUFFER_SAMPLES = 1024;
-static constexpr uint32_t MAX_QUEUED_AUDIO_BYTES = AUDIO_SAMPLE_RATE / 10 * AUDIO_CHANNELS * sizeof(int16_t);
+static constexpr uint32_t MAX_QUEUED_AUDIO_BYTES = apu::AUDIO_SAMPLE_RATE / 10 * AUDIO_CHANNELS * sizeof(int16_t);
 
 // Texture pixels are ARGB; the Game Boy's colors are fully opaque
 static constexpr uint32_t OPAQUE_ALPHA = 0xFF000000;
@@ -67,7 +67,7 @@ static std::string errorMessage;
 static bool showErrorPopup = false;
 static float menuBarHeight = 0.0f;
 
-bool tryToGetGBButton(int32_t keyCode, GBButton &button)
+static bool tryToGetGBButton(int32_t keyCode, GBButton &button)
 {
     switch (keyCode)
     {
@@ -83,18 +83,18 @@ bool tryToGetGBButton(int32_t keyCode, GBButton &button)
     }
 }
 
-std::string getSaveFilename(const std::string &filename)
+static std::string getSaveFilename(const std::string &filename)
 {
     return filename + ".battery";
 }
 
-bool fileExists(const std::string &filename)
+static bool fileExists(const std::string &filename)
 {
     std::ifstream file(filename.c_str());
     return file.good();
 }
 
-void saveState(const std::string &filename)
+static void saveState(const std::string &filename)
 {
     std::vector<uint8_t> cartridgeRAM = emulator->getCartridgeRAM();
 
@@ -107,7 +107,7 @@ void saveState(const std::string &filename)
     std::copy(cartridgeRAM.begin(), cartridgeRAM.end(), std::ostreambuf_iterator<char>(outputFile));
 }
 
-std::vector<uint8_t> loadState(const std::string &filename)
+static std::vector<uint8_t> loadState(const std::string &filename)
 {
     std::string saveFile = getSaveFilename(filename);
     if (!fileExists(saveFile))
@@ -122,28 +122,28 @@ std::vector<uint8_t> loadState(const std::string &filename)
     }
 }
 
-void showError(const std::string &message)
+static void showError(const std::string &message)
 {
     std::cerr << message << "\n";
     errorMessage = message;
     showErrorPopup = true;
 }
 
-void clearScreenTexture()
+static void clearScreenTexture()
 {
     void *pixelsPointer = nullptr;
     int32_t pitch = 0;
 
     if (SDL_LockTexture(gbScreenTexture, nullptr, &pixelsPointer, &pitch) != 0) return;
-    for (uint32_t y = 0; y < GAMEBOY_HEIGHT; y++)
+    for (uint32_t y = 0; y < common::GAMEBOY_HEIGHT; y++)
     {
         uint32_t *row = reinterpret_cast<uint32_t*>(static_cast<uint8_t*>(pixelsPointer) + y * pitch);
-        std::fill(row, row + GAMEBOY_WIDTH, OPAQUE_ALPHA | shadeToRGB(Color::White));
+        std::fill(row, row + common::GAMEBOY_WIDTH, OPAQUE_ALPHA | shadeToRGB(Color::White));
     }
     SDL_UnlockTexture(gbScreenTexture);
 }
 
-void closeROM()
+static void closeROM()
 {
     if (!emulator) return;
 
@@ -155,7 +155,7 @@ void closeROM()
     SDL_SetWindowTitle(window, "gbemu");
 }
 
-bool openROM(const std::string &path)
+static bool openROM(const std::string &path)
 {
     std::vector<uint8_t> romData = readFile(path);
     if (romData.size() < MINIMUM_ROM_SIZE)
@@ -191,7 +191,7 @@ bool openROM(const std::string &path)
     return true;
 }
 
-void processSDLEvents()
+static void processSDLEvents()
 {
     SDL_Event event;
     const ImGuiIO &io = ImGui::GetIO();
@@ -248,7 +248,7 @@ void processSDLEvents()
     }
 }
 
-void queueAudio()
+static void queueAudio()
 {
     std::vector<int16_t> audioSamples = emulator->takeAudioSamples();
     if (audioDevice != 0)
@@ -263,16 +263,16 @@ void queueAudio()
     }
 }
 
-void updateScreenTexture(const FrameBuffer &buffer)
+static void updateScreenTexture(const FrameBuffer &buffer)
 {
     void *pixelsPointer = nullptr;
     int32_t pitch = 0;
 
     if (SDL_LockTexture(gbScreenTexture, nullptr, &pixelsPointer, &pitch) != 0) return;
-    for (uint32_t y = 0; y < GAMEBOY_HEIGHT; y++)
+    for (uint32_t y = 0; y < common::GAMEBOY_HEIGHT; y++)
     {
         uint32_t *row = reinterpret_cast<uint32_t*>(static_cast<uint8_t*>(pixelsPointer) + y * pitch);
-        for (uint32_t x = 0; x < GAMEBOY_WIDTH; x++)
+        for (uint32_t x = 0; x < common::GAMEBOY_WIDTH; x++)
         {
             row[x] = OPAQUE_ALPHA | buffer.getPixelRGB(x, y);
         }
@@ -280,7 +280,7 @@ void updateScreenTexture(const FrameBuffer &buffer)
     SDL_UnlockTexture(gbScreenTexture);
 }
 
-void drawMenuBar()
+static void drawMenuBar()
 {
     if (!ImGui::BeginMainMenuBar()) return;
 
@@ -309,7 +309,7 @@ void drawMenuBar()
     ImGui::EndMainMenuBar();
 }
 
-void drawErrorPopup()
+static void drawErrorPopup()
 {
     if (showErrorPopup)
     {
@@ -330,7 +330,7 @@ void drawErrorPopup()
     }
 }
 
-void drawPlaceholder()
+static void drawPlaceholder()
 {
     const char *message = "No ROM loaded. Use File > Open ROM... to start a game.";
     const ImGuiViewport *viewport = ImGui::GetMainViewport();
@@ -343,7 +343,7 @@ void drawPlaceholder()
 
 // Stretch the Game Boy screen to fill
 // the whole window below the menu bar
-SDL_Rect getScreenRect()
+static SDL_Rect getScreenRect()
 {
     int32_t outputWidth = 0;
     int32_t outputHeight = 0;
@@ -370,7 +370,7 @@ int main(int argc, char **argv)
     if (SDL_InitSubSystem(SDL_INIT_AUDIO) == 0)
     {
         SDL_AudioSpec audioSpec{};
-        audioSpec.freq = AUDIO_SAMPLE_RATE;
+        audioSpec.freq = apu::AUDIO_SAMPLE_RATE;
         audioSpec.format = AUDIO_S16SYS;
         audioSpec.channels = AUDIO_CHANNELS;
         audioSpec.samples = AUDIO_DEVICE_BUFFER_SAMPLES;
@@ -398,7 +398,7 @@ int main(int argc, char **argv)
     // The texture is the Game Boy's native resolution and
     // gets scaled up with nearest-neighbor filtering
     gbScreenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING,
-                                        GAMEBOY_WIDTH, GAMEBOY_HEIGHT);
+                                        common::GAMEBOY_WIDTH, common::GAMEBOY_HEIGHT);
     if (gbScreenTexture == nullptr)
     {
         std::cerr << "Failed to create SDL texture\n";
