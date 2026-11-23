@@ -37,7 +37,7 @@ void CPU::opcodeAdc(const ByteRegister &operandRegister)
 
 void CPU::opcodeAdc(const Address &&address)
 {
-    opcodeAdcImpl(emulator.mmu.read(address));
+    opcodeAdcImpl(busRead(address));
 }
 
 // ADD
@@ -65,7 +65,7 @@ void CPU::opcodeAddA(const ByteRegister &operandRegister)
 
 void CPU::opcodeAddA(const Address &address)
 {
-    opcodeAddImpl(registerA.getValue(), emulator.mmu.read(address));
+    opcodeAddImpl(registerA.getValue(), busRead(address));
 }
 
 void CPU::opcodeAddHLImpl(uint16_t value)
@@ -134,7 +134,7 @@ void CPU::opcodeAnd(ByteRegister &operandRegister)
 
 void CPU::opcodeAnd(Address &&address)
 {
-    opcodeAndImpl(emulator.mmu.read(address));
+    opcodeAndImpl(busRead(address));
 }
 
 // BIT
@@ -152,7 +152,7 @@ void CPU::opcodeBit(const uint8_t bit, ByteRegister &operandRegister)
 
 void CPU::opcodeBit(const uint8_t bit, Address &&address)
 {
-    opcodeBitImpl(bit, emulator.mmu.read(address));
+    opcodeBitImpl(bit, busRead(address));
 }
 
 // CALL
@@ -209,7 +209,7 @@ void CPU::opcodeCp(const ByteRegister &operandRegister)
 
 void CPU::opcodeCp(const Address &address)
 {
-    opcodeCpImpl(emulator.mmu.read(address));
+    opcodeCpImpl(busRead(address));
 }
 
 // CPL
@@ -287,9 +287,9 @@ void CPU::opcodeDec(WordRegister &targetRegister)
 
 void CPU::opcodeDec(Address &&address)
 {
-    uint8_t value = emulator.mmu.read(address);
+    uint8_t value = busRead(address);
     uint8_t result = static_cast<uint8_t>(value - 1);
-    emulator.mmu.write(address, result);
+    busWrite(address, result);
 
     setFlagZero(result == 0);
     setFlagSubtract(true);
@@ -333,9 +333,9 @@ void CPU::opcodeInc(WordRegister &targetRegister)
 
 void CPU::opcodeInc(Address &&address)
 {
-    uint8_t value = emulator.mmu.read(address);
+    uint8_t value = busRead(address);
     uint8_t result = static_cast<uint8_t>(value + 1);
-    emulator.mmu.write(address, result);
+    busWrite(address, result);
 
     setFlagZero(result == 0);
     setFlagSubtract(false);
@@ -442,7 +442,7 @@ void CPU::opcodeLd(ByteRegister &targetRegister, const ByteRegister &sourceRegis
 
 void CPU::opcodeLd(ByteRegister &targetRegister, const Address &address)
 {
-    targetRegister.set(emulator.mmu.read(address));
+    targetRegister.set(busRead(address));
 }
 
 void CPU::opcodeLd(RegisterPair& targetRegister)
@@ -465,31 +465,31 @@ void CPU::opcodeLd(WordRegister &targetRegister, const RegisterPair &sourceRegis
 void CPU::opcodeLd(const Address &address)
 {
     uint8_t byte = getByteFromPC();
-    emulator.mmu.write(address, byte);
+    busWrite(address, byte);
 }
 
 void CPU::opcodeLd(const Address &address, const ByteRegister &sourceRegister)
 {
-    emulator.mmu.write(address, sourceRegister.getValue());
+    busWrite(address, sourceRegister.getValue());
 }
 
 void CPU::opcodeLd(const Address &address, const WordRegister &sourceRegister)
 {
-    emulator.mmu.write(address, sourceRegister.getLowByte());
-    emulator.mmu.write(address + 1, sourceRegister.getHighByte());
+    busWrite(address, sourceRegister.getLowByte());
+    busWrite(address + 1, sourceRegister.getHighByte());
 }
 
 // (nn), A
 void CPU::opcodeLdToAddr(const ByteRegister &sourceRegister)
 {
     uint16_t address = getWordFromPC();
-    emulator.mmu.write(Address(address), sourceRegister.getValue());
+    busWrite(Address(address), sourceRegister.getValue());
 }
 
 void CPU::opcodeLdFromAddr(ByteRegister &targetRegister)
 {
     uint16_t word = getWordFromPC();
-    targetRegister.set(emulator.mmu.read(word));
+    targetRegister.set(busRead(word));
 }
 
 // LDD
@@ -500,13 +500,13 @@ void CPU::opcodeLdFromAddr(ByteRegister &targetRegister)
 
 void CPU::opcodeLdd(ByteRegister &targetRegister, const Address &address)
 {
-    targetRegister.set(emulator.mmu.read(address));
+    targetRegister.set(busRead(address));
     registerHL.decrement();
 }
 
 void CPU::opcodeLdd(const Address &address, const ByteRegister &sourceRegister)
 {
-    emulator.mmu.write(address, sourceRegister.getValue());
+    busWrite(address, sourceRegister.getValue());
     registerHL.decrement();
 }
 
@@ -518,7 +518,7 @@ void CPU::opcodeLdhIntoA()
     uint8_t offset = getByteFromPC();
     Address address = Address(mmu::IO_ADDRESS_START + offset);
 
-    uint8_t value = emulator.mmu.read(address);
+    uint8_t value = busRead(address);
     registerA.set(value);
 }
 
@@ -528,7 +528,7 @@ void CPU::opcodeLdhIntoData()
     uint8_t offset = getByteFromPC();
     Address address = Address(mmu::IO_ADDRESS_START + offset);
 
-    emulator.mmu.write(address, registerA.getValue());
+    busWrite(address, registerA.getValue());
 }
 
 // (reg), A
@@ -537,14 +537,14 @@ void CPU::opcodeLdhIntoC()
     uint8_t offset = registerC.getValue();
     Address address = Address(mmu::IO_ADDRESS_START + offset);
 
-    emulator.mmu.write(address, registerA.getValue());
+    busWrite(address, registerA.getValue());
 }
 
 // A, (reg)
 void CPU::opcodeLdhCIntoA()
 {
     Address address = Address(mmu::IO_ADDRESS_START + registerC.getValue());
-    registerA.set(emulator.mmu.read(address));
+    registerA.set(busRead(address));
 }
 
 // LDHL
@@ -567,13 +567,13 @@ void CPU::opcodeLdhl()
 // LDI
 void CPU::opcodeLdi(ByteRegister &targetRegister, const Address &address)
 {
-    targetRegister.set(emulator.mmu.read(address));
+    targetRegister.set(busRead(address));
     registerHL.increment();
 }
 
 void CPU::opcodeLdi(const Address &address, const ByteRegister &sourceRegister)
 {
-    emulator.mmu.write(address, sourceRegister.getValue());
+    busWrite(address, sourceRegister.getValue());
     registerHL.increment();
 }
 
@@ -610,7 +610,7 @@ void CPU::opcodeOr(const ByteRegister &operandRegister)
 
 void CPU::opcodeOr(const Address &address)
 {
-    opcodeOrImpl(emulator.mmu.read(address));
+    opcodeOrImpl(busRead(address));
 }
 
 // POP
@@ -634,9 +634,9 @@ void CPU::opcodeRes(uint8_t bit, ByteRegister &targetRegister)
 
 void CPU::opcodeRes(uint8_t bit, Address &&address)
 {
-    uint8_t value = emulator.mmu.read(address);
+    uint8_t value = busRead(address);
     uint8_t result = clearBit(value, bit);
-    emulator.mmu.write(address, result);
+    busWrite(address, result);
 }
 
 // RET
@@ -686,8 +686,8 @@ void CPU::opcodeRl(ByteRegister &targetRegister)
 
 void CPU::opcodeRl(Address &&address)
 {
-    uint8_t result = opcodeRlImpl(emulator.mmu.read(address));
-    emulator.mmu.write(address, result);
+    uint8_t result = opcodeRlImpl(busRead(address));
+    busWrite(address, result);
 }
 
 // RLA
@@ -720,8 +720,8 @@ void CPU::opcodeRlc(ByteRegister &targetRegister)
 
 void CPU::opcodeRlc(Address &&address)
 {
-    uint8_t result = opcodeRlcImpl(emulator.mmu.read(address));
-    emulator.mmu.write(address, result);
+    uint8_t result = opcodeRlcImpl(busRead(address));
+    busWrite(address, result);
 }
 
 // RLCA
@@ -756,8 +756,8 @@ void CPU::opcodeRr(ByteRegister &targetRegister)
 
 void CPU::opcodeRr(Address &&address)
 {
-    uint8_t result = opcodeRrImpl(emulator.mmu.read(address));
-    emulator.mmu.write(address, result);
+    uint8_t result = opcodeRrImpl(busRead(address));
+    busWrite(address, result);
 }
 
 // RRA
@@ -790,8 +790,8 @@ void CPU::opcodeRrc(ByteRegister &targetRegister)
 
 void CPU::opcodeRrc(Address &&address)
 {
-    uint8_t result = opcodeRrcImpl(emulator.mmu.read(address));
-    emulator.mmu.write(address, result);
+    uint8_t result = opcodeRrcImpl(busRead(address));
+    busWrite(address, result);
 }
 
 // RRCA
@@ -838,7 +838,7 @@ void CPU::opcodeSbc(ByteRegister &operandRegister)
 
 void CPU::opcodeSbc(Address &&address)
 {
-    opcodeSbcImpl(emulator.mmu.read(address));
+    opcodeSbcImpl(busRead(address));
 }
 
 // SCF
@@ -858,9 +858,9 @@ void CPU::opcodeSet(uint8_t bit, ByteRegister &targetRegister)
 
 void CPU::opcodeSet(uint8_t bit, Address &&address)
 {
-    uint8_t value = emulator.mmu.read(address);
+    uint8_t value = busRead(address);
     uint8_t result = setBit(value, bit);
-    emulator.mmu.write(address, result);
+    busWrite(address, result);
 }
 
 // SLA
@@ -885,8 +885,8 @@ void CPU::opcodeSla(ByteRegister &targetRegister)
 
 void CPU::opcodeSla(Address &&address)
 {
-    uint8_t result = opcodeSlaImpl(emulator.mmu.read(address));
-    emulator.mmu.write(address, result);
+    uint8_t result = opcodeSlaImpl(busRead(address));
+    busWrite(address, result);
 }
 
 // SRA
@@ -914,8 +914,8 @@ void CPU::opcodeSra(ByteRegister &targetRegister)
 
 void CPU::opcodeSra(Address &&address)
 {
-    uint8_t result = opcodeSraImpl(emulator.mmu.read(address));
-    emulator.mmu.write(address, result);
+    uint8_t result = opcodeSraImpl(busRead(address));
+    busWrite(address, result);
 }
 
 // SRL
@@ -940,8 +940,8 @@ void CPU::opcodeSrl(ByteRegister &targetRegister)
 
 void CPU::opcodeSrl(Address &&address)
 {
-    uint8_t result = opcodeSrlImpl(emulator.mmu.read(address));
-    emulator.mmu.write(address, result);
+    uint8_t result = opcodeSrlImpl(busRead(address));
+    busWrite(address, result);
 }
 
 // STOP
@@ -985,7 +985,7 @@ void CPU::opcodeSub(ByteRegister &operandRegister)
 
 void CPU::opcodeSub(Address &&address)
 {
-    opcodeSubImpl(emulator.mmu.read(address));
+    opcodeSubImpl(busRead(address));
 }
 
 // SWAP
@@ -1011,8 +1011,8 @@ void CPU::opcodeSwap(ByteRegister &targetRegister)
 
 void CPU::opcodeSwap(Address &&address)
 {
-    uint8_t result = opcodeSwapImpl(emulator.mmu.read(address));
-    emulator.mmu.write(address, result);
+    uint8_t result = opcodeSwapImpl(busRead(address));
+    busWrite(address, result);
 }
 
 // XOR
@@ -1041,5 +1041,5 @@ void CPU::opcodeXor(const ByteRegister &operandRegister)
 
 void CPU::opcodeXor(const Address &address)
 {
-    opcodeXorImpl(emulator.mmu.read(address));
+    opcodeXorImpl(busRead(address));
 }

@@ -48,10 +48,19 @@ std::vector<int16_t> Emulator::takeAudioSamples()
 
 void Emulator::tick()
 {
-    Cycles machineCycles = cpu.tick();    // M-cycles
-    Cycles t{ machineCycles.cycles * common::T_CYCLES_PER_M_CYCLE }; // T-cycles
+    // Bus accesses already advanced the system by one machine cycle each
+    // while the instruction ran; advance the rest (internal cycles) now.
+    const Cycles machineCycles = cpu.tick();
+    const uint32_t alreadyAdvanced = cpu.takeBusCycles();
+    if (machineCycles.cycles > alreadyAdvanced) advance(machineCycles.cycles - alreadyAdvanced);
+}
 
-    elapsedCycles += t.cycles;
+void Emulator::advance(const uint32_t mCycles)
+{
+    const Cycles machineCycles{ mCycles };
+    const Cycles clockCycles{ machineCycles.cycles * common::T_CYCLES_PER_M_CYCLE }; // T-cycles
+
+    elapsedCycles += clockCycles.cycles;
 
     // OAM DMA runs at CPU speed, one byte per machine cycle
     mmu.tickOAMDMA(machineCycles.cycles);
@@ -65,15 +74,15 @@ void Emulator::tick()
         const uint32_t consume = std::min(gdmaCyclesRemaining, machineCycles.cycles);
         gdmaCyclesRemaining -= consume;
         // PPU and APU do not advance during GDMA stall
-        timer.tick(t.cycles);
+        timer.tick(clockCycles.cycles);
         return;
     }
 
     // In double speed mode the CPU and timer run twice as fast,
     // but the PPU and APU keep their normal speed.
-    ppu.tick(Cycles(doubleSpeed ? t.cycles / 2 : t.cycles));
-    timer.tick(t.cycles);
-    apu.tick(doubleSpeed ? t.cycles / 2 : t.cycles);
+    ppu.tick(Cycles(doubleSpeed ? clockCycles.cycles / 2 : clockCycles.cycles));
+    timer.tick(clockCycles.cycles);
+    apu.tick(doubleSpeed ? clockCycles.cycles / 2 : clockCycles.cycles);
 }
 
 void Emulator::frameFinished(const FrameBuffer &frame)

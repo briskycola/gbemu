@@ -64,6 +64,9 @@ class Emulator
 
         void tick();
 
+        // Runs everything but the CPU (DMA, PPU, timer, APU) for some machine cycles
+        void advance(uint32_t mCycles);
+
         // The PPU finished a frame: passes it on to the listener
         void frameFinished(const FrameBuffer &frame);
     public:
