@@ -42,8 +42,8 @@ class SGB
     public:
         SGB();
         void writeJOYP(uint8_t value);
-        uint32_t getColor(uint8_t palette, uint8_t color, uint8_t x, uint8_t y);
-        uint8_t getAttribute(uint8_t x, uint8_t y) const;
+        uint32_t getColor(uint8_t palette, uint8_t color, uint8_t pixelX, uint8_t pixelY);
+        uint8_t getAttribute(uint8_t pixelX, uint8_t pixelY) const;
         // Player 1 reads as 0xF, player 2 as 0xE, and so on
         uint8_t getPlayerId() const { return static_cast<uint8_t>(0x0F - currentPlayer); }
 };

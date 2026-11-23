@@ -50,7 +50,7 @@ MBC2::MBC2(std::vector<uint8_t> rom, const std::vector<uint8_t> &save,
     if (!save.empty())
     {
         if (save.size() != nibbleRAM.size()) throw std::runtime_error("Invalid MBC2 save size");
-        for (size_t i = 0; i < nibbleRAM.size(); i++) nibbleRAM[i] = save[i] & cartridge::MBC2_NIBBLE_MASK;
+        for (size_t byteIndex = 0; byteIndex < nibbleRAM.size(); byteIndex++) nibbleRAM[byteIndex] = save[byteIndex] & cartridge::MBC2_NIBBLE_MASK;
     }
 }
 

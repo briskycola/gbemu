@@ -7,20 +7,20 @@
 
 CPU::CPU(Emulator &emulator) :
     emulator(emulator),
-    af(a, f),
-    bc(b, c),
-    de(d, e),
-    hl(h, l)
+    registerAF(registerA, registerF),
+    registerBC(registerB, registerC),
+    registerDE(registerD, registerE),
+    registerHL(registerH, registerL)
 {}
 
 void CPU::initializeCGBPostBoot()
 {
     // Values left by the CGB boot ROM when it hands control to a native
     // color cartridge at $0100. A = 0x11 is how games detect a CGB.
-    af.set(0x1180);
-    bc.set(0x0000);
-    de.set(0xFF56);
-    hl.set(0x000D);
+    registerAF.set(0x1180);
+    registerBC.set(0x0000);
+    registerDE.set(0xFF56);
+    registerHL.set(0x000D);
     sp.set(0xFFFE);                  // Top of high RAM
     pc.set(cartridge::ENTRY_POINT_START_ADDRESS);  // Cartridge entry point
     isInterruptEnabled = false;
@@ -143,24 +143,24 @@ uint16_t CPU::getWordFromPC()
     return composeBytes(highByte, lowByte);
 }
 
-void CPU::setFlagZero(bool set)
+void CPU::setFlagZero(bool isSet)
 {
-    f.setZeroFlag(set);
+    registerF.setZeroFlag(isSet);
 }
 
-void CPU::setFlagSubtract(bool set)
+void CPU::setFlagSubtract(bool isSet)
 {
-    f.setSubtractionFlag(set);
+    registerF.setSubtractionFlag(isSet);
 }
 
-void CPU::setFlagHalfCarry(bool set)
+void CPU::setFlagHalfCarry(bool isSet)
 {
-    f.setHalfCarryFlag(set);
+    registerF.setHalfCarryFlag(isSet);
 }
 
-void CPU::setFlagCarry(bool set)
+void CPU::setFlagCarry(bool isSet)
 {
-    f.setCarryFlag(set);
+    registerF.setCarryFlag(isSet);
 }
 
 bool CPU::isConditon(Condition condition)
@@ -170,16 +170,16 @@ bool CPU::isConditon(Condition condition)
     switch (condition)
     {
         case Condition::C:
-            shouldBranch = f.carryFlag();
+            shouldBranch = registerF.carryFlag();
             break;
         case Condition::NC:
-            shouldBranch = !f.carryFlag();
+            shouldBranch = !registerF.carryFlag();
             break;
         case Condition::Z:
-            shouldBranch = f.zeroFlag();
+            shouldBranch = registerF.zeroFlag();
             break;
         case Condition::NZ:
-            shouldBranch = !f.zeroFlag();
+            shouldBranch = !registerF.zeroFlag();
             break;
     }
 
@@ -189,15 +189,15 @@ bool CPU::isConditon(Condition condition)
     return shouldBranch;
 }
 
-void CPU::stackPush(const WordValue &reg)
+void CPU::stackPush(const WordValue &sourceRegister)
 {
     sp.decrement();
-    emulator.mmu.write(Address(sp), reg.getHighByte());
+    emulator.mmu.write(Address(sp), sourceRegister.getHighByte());
     sp.decrement();
-    emulator.mmu.write(Address(sp), reg.getLowByte());
+    emulator.mmu.write(Address(sp), sourceRegister.getLowByte());
 }
 
-void CPU::stackPop(WordValue &reg)
+void CPU::stackPop(WordValue &targetRegister)
 {
     uint8_t lowByte = emulator.mmu.read(Address(sp));
     sp.increment();
@@ -205,7 +205,7 @@ void CPU::stackPop(WordValue &reg)
     sp.increment();
 
     uint16_t value = composeBytes(highByte, lowByte);
-    reg.set(value);
+    targetRegister.set(value);
 }
 
 Cycles CPU::executeNormalOpcode(uint8_t opcode, uint16_t opcodePC)

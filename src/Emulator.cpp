@@ -48,13 +48,13 @@ std::vector<int16_t> Emulator::takeAudioSamples()
 
 void Emulator::tick()
 {
-    Cycles m = cpu.tick();    // M-cycles
-    Cycles t{ m.cycles * common::T_CYCLES_PER_M_CYCLE }; // T-cycles
+    Cycles machineCycles = cpu.tick();    // M-cycles
+    Cycles t{ machineCycles.cycles * common::T_CYCLES_PER_M_CYCLE }; // T-cycles
 
     elapsedCycles += t.cycles;
 
     // OAM DMA runs at CPU speed, one byte per machine cycle
-    mmu.tickOAMDMA(m.cycles);
+    mmu.tickOAMDMA(machineCycles.cycles);
 
     // During a general-purpose GDMA transfer both the CPU and the PPU are
     // frozen for the same real-time duration.  Consume the GDMA stall budget
@@ -62,7 +62,7 @@ void Emulator::tick()
     // scanline that might read from it.
     if (gdmaCyclesRemaining > 0)
     {
-        const uint32_t consume = std::min(gdmaCyclesRemaining, m.cycles);
+        const uint32_t consume = std::min(gdmaCyclesRemaining, machineCycles.cycles);
         gdmaCyclesRemaining -= consume;
         // PPU and APU do not advance during GDMA stall
         timer.tick(t.cycles);
@@ -76,14 +76,16 @@ void Emulator::tick()
     apu.tick(doubleSpeed ? t.cycles / 2 : t.cycles);
 }
 
-void Emulator::runFrame(const std::function<void(const FrameBuffer&)> &vblankCallback)
+void Emulator::frameFinished(const FrameBuffer &frame)
 {
-    bool frameDrawn = false;
-    ppu.registerVBlankCallback([&](const FrameBuffer &buffer)
-    {
-        vblankCallback(buffer);
-        frameDrawn = true;
-    });
+    frameListener->frameFinished(frame);
+    frameDrawn = true;
+}
+
+void Emulator::runFrame(VBlankListener &listener)
+{
+    frameListener = &listener;
+    frameDrawn = false;
 
     // When the LCD is off the PPU never reaches VBlank,
     // so cap the loop at one frame's worth of cycles

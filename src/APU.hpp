@@ -185,20 +185,23 @@ class APU
 
         uint8_t reg(uint16_t address) const;
         void setReg(uint16_t address, uint8_t value);
-        void triggerSquare(SquareChannel &channel, bool hasSweep, uint8_t sweepReg);
+        void triggerSquare(SquareChannel &channel, bool hasSweep, uint8_t sweepRegister);
         void triggerWave();
         void triggerNoise();
         void clockFrameSequencer();
         void clockLength();
+        static void clockSquareLength(SquareChannel &channel);
+        static void clockSquareEnvelope(SquareChannel &channel);
         void clockEnvelopes();
         void clockSweep();
         void clockOscillators();
+        void clockSquareOscillator(SquareChannel &channel);
         void accumulateSample();
         void emitSample();
         uint32_t squarePeriod(const SquareChannel &channel) const;
         uint32_t wavePeriod() const;
         uint32_t noisePeriod() const;
-        int squareOutput(const SquareChannel &channel, uint8_t dutyReg) const;
+        int squareOutput(const SquareChannel &channel, uint8_t dutyRegister) const;
         int waveOutput() const;
         int noiseOutput() const;
         void disableIfDacOff(SquareChannel &channel, uint8_t envelopeReg);

@@ -14,7 +14,7 @@ class Address
         uint16_t getValue() const;
         bool inRange(Address low, Address high) const;
 
-        bool operator == (uint16_t other) const;
-        Address operator + (uint16_t other) const;
-        Address operator - (uint16_t other) const;
+        bool operator == (uint16_t otherAddress) const;
+        Address operator + (uint16_t offset) const;
+        Address operator - (uint16_t offset) const;
 };

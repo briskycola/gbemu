@@ -6,7 +6,6 @@
 #include "Common.hpp"
 #include "Color.hpp"
 #include <vector>
-#include <functional>
 #include <array>
 
 namespace ppu
@@ -147,7 +146,19 @@ class PPU
         // VBlank line counter inside the VBlank period (0-9)
         int32_t vblankLine = 0;
 
-        std::function<void(const FrameBuffer&)> vblankCallback;
+        // Orders objects from the highest X to the lowest, as they are drawn:
+        // higher X is lower priority, so it is drawn first
+        class ObjectXDescending
+        {
+            private:
+                const PPU &ppu;
+            public:
+                explicit ObjectXDescending(const PPU &ppu) : ppu(ppu) {}
+                bool operator()(uint8_t firstIndex, uint8_t secondIndex) const
+                {
+                    return ppu.objectX(firstIndex) > ppu.objectX(secondIndex);
+                }
+        };
 
         void setMode(VideoMode mode);
         void refreshStatSignal(bool requestInterrupt);
@@ -157,6 +168,8 @@ class PPU
         void drawBGLine(uint32_t currentLine);
         void drawWindowLine(uint32_t currentLine);
         void drawSpritesForLine(uint32_t currentLine);
+        // The X position of an object in OAM
+        uint8_t objectX(uint8_t index) const;
         void drawSprite(int32_t line, uint8_t spriteIndex, int32_t spriteHeight);
         void draw();
         GBColor getPixelFromLine(uint8_t byteOne, uint8_t byteTwo, uint8_t pixelIndex);
@@ -181,7 +194,6 @@ class PPU
 
         void tick(Cycles cycles);
         void setControlByte(uint8_t value);
-        void registerVBlankCallback(const std::function<void(const FrameBuffer&)> &vblankCallback);
 
         uint8_t read(const Address &address);
         void write(const Address &address, uint8_t value);

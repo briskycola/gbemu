@@ -43,7 +43,7 @@ void MainWindow::saveBatteryState(Emulator *emulator, const std::string &filenam
     std::copy(cartridgeRAM.begin(), cartridgeRAM.end(), std::ostreambuf_iterator<char>(outputFile));
 }
 
-std::vector<uint8_t> MainWindow::loadState(const std::string &filename)
+std::vector<uint8_t> MainWindow::loadBatterySave(const std::string &filename)
 {
     const std::string saveFile = getSaveFilename(filename);
     return fileExists(saveFile) ? readFile(saveFile) : std::vector<uint8_t>{};
@@ -74,16 +74,29 @@ MainWindow::MainWindow(std::vector<uint8_t> bootROM, QWidget *parent)
     setUpAudioOutput();
     // Follow the system default output, e.g. when headphones are plugged in.
     mediaDevices = new QMediaDevices(this);
-    connect(mediaDevices, &QMediaDevices::audioOutputsChanged, this, [this]
-        {
-            if (QMediaDevices::defaultAudioOutput().id() != audioDeviceId) setUpAudioOutput();
-        });
+    connect(mediaDevices, &QMediaDevices::audioOutputsChanged, this, &MainWindow::audioDevicesChanged);
 
     timer = new QTimer(this);
     timer->setTimerType(Qt::PreciseTimer);
     connect(timer, &QTimer::timeout, this, &MainWindow::runFrame);
     frameClock.start();
     timer->start(1);
+}
+
+void MainWindow::frameFinished(const FrameBuffer &frame)
+{
+    screen->updateFrame(frame);
+}
+
+void MainWindow::audioStateChanged(QAudio::State state)
+{
+    if (state == QAudio::StoppedState && audioSink->error() != QAudio::NoError)
+        qWarning() << "Audio output stopped with error:" << audioSink->error();
+}
+
+void MainWindow::audioDevicesChanged()
+{
+    if (QMediaDevices::defaultAudioOutput().id() != audioDeviceId) setUpAudioOutput();
 }
 
 MainWindow::~MainWindow()
@@ -122,12 +135,7 @@ void MainWindow::setUpAudioOutput()
     }
     audioSink = std::make_unique<QAudioSink>(audioDevice, format, this);
     audioSink->setBufferSize(apu::AUDIO_SAMPLE_RATE / 10 * mainwindow::AUDIO_CHANNELS * sizeof(int16_t));
-    connect(audioSink.get(), &QAudioSink::stateChanged, this,
-        [this](QAudio::State state)
-        {
-            if (state == QAudio::StoppedState && audioSink->error() != QAudio::NoError)
-                qWarning() << "Audio output stopped with error:" << audioSink->error();
-        });
+    connect(audioSink.get(), &QAudioSink::stateChanged, this, &MainWindow::audioStateChanged);
 }
 
 void MainWindow::showError(const QString &message)
@@ -165,7 +173,7 @@ bool MainWindow::openROM(const QString &filename)
     std::unique_ptr<Emulator> newEmulator;
     try
     {
-        newEmulator = std::make_unique<Emulator>(romData, loadState(path), cgbBootROM);
+        newEmulator = std::make_unique<Emulator>(romData, loadBatterySave(path), cgbBootROM);
     }
     catch (const std::exception &error)
     {
@@ -203,7 +211,7 @@ void MainWindow::runFrame()
 
     try
     {
-        emulator->runFrame([this](const FrameBuffer &buffer) { screen->updateFrame(buffer); });
+        emulator->runFrame(*this);
         std::vector<int16_t> newSamples = emulator->takeAudioSamples();
         if (!newSamples.empty())
         {

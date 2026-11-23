@@ -21,9 +21,9 @@ bool ByteRegister::checkBit(const uint8_t bit) const
     return ::checkBit(value, bit);
 }
 
-void ByteRegister::setBitTo(const uint8_t bit, const bool set)
+void ByteRegister::setBitTo(const uint8_t bit, const bool isSet)
 {
-    value = ::setBitTo(value, bit, set);
+    value = ::setBitTo(value, bit, isSet);
 }
 
 void ByteRegister::increment()
@@ -36,9 +36,9 @@ void ByteRegister::decrement()
     value -= 1;
 }
 
-bool ByteRegister::operator==(uint8_t other)
+bool ByteRegister::operator==(uint8_t otherValue)
 {
-    return value == other;
+    return value == otherValue;
 }
 
 void WordRegister::set(const uint16_t newValue)
@@ -121,24 +121,24 @@ void FlagRegister::set(const uint8_t newValue)
     value = newValue & cpu::CPU_FLAG_MASK;
 }
 
-void FlagRegister::setZeroFlag(const bool set)
+void FlagRegister::setZeroFlag(const bool isSet)
 {
-    setBitTo(cpu::ZERO_FLAG_BIT, set);
+    setBitTo(cpu::ZERO_FLAG_BIT, isSet);
 }
 
-void FlagRegister::setSubtractionFlag(const bool set)
+void FlagRegister::setSubtractionFlag(const bool isSet)
 {
-    setBitTo(cpu::SUBTRACTION_FLAG_BIT, set);
+    setBitTo(cpu::SUBTRACTION_FLAG_BIT, isSet);
 }
 
-void FlagRegister::setHalfCarryFlag(const bool set)
+void FlagRegister::setHalfCarryFlag(const bool isSet)
 {
-    setBitTo(cpu::HALF_CARRY_FLAG_BIT, set);
+    setBitTo(cpu::HALF_CARRY_FLAG_BIT, isSet);
 }
 
-void FlagRegister::setCarryFlag(const bool set)
+void FlagRegister::setCarryFlag(const bool isSet)
 {
-    setBitTo(cpu::CARRY_FLAG_BIT, set);
+    setBitTo(cpu::CARRY_FLAG_BIT, isSet);
 }
 
 bool FlagRegister::zeroFlag() const

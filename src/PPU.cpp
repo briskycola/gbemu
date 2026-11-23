@@ -72,14 +72,14 @@ void PPU::refreshStatSignal(bool requestInterrupt)
 
     if (displayEnabled())
     {
-        const uint8_t stat = lcdStatus.getValue();
-        if (checkBit(stat, ppu::STAT_HBLANK_INTERRUPT_BIT) && currentMode == VideoMode::HBlank)
+        const uint8_t statValue = lcdStatus.getValue();
+        if (checkBit(statValue, ppu::STAT_HBLANK_INTERRUPT_BIT) && currentMode == VideoMode::HBlank)
             signal = setBit(signal, ppu::IRQ48_HBLANK_BIT);
-        if (checkBit(stat, ppu::STAT_VBLANK_INTERRUPT_BIT) && currentMode == VideoMode::VBlank)
+        if (checkBit(statValue, ppu::STAT_VBLANK_INTERRUPT_BIT) && currentMode == VideoMode::VBlank)
             signal = setBit(signal, ppu::IRQ48_VBLANK_BIT);
-        if (checkBit(stat, ppu::STAT_OAM_INTERRUPT_BIT) && currentMode == VideoMode::AccessOAM)
+        if (checkBit(statValue, ppu::STAT_OAM_INTERRUPT_BIT) && currentMode == VideoMode::AccessOAM)
             signal = setBit(signal, ppu::IRQ48_OAM_BIT);
-        if (checkBit(stat, ppu::STAT_LYC_INTERRUPT_BIT) && checkBit(lcdStatus.getValue(), ppu::STAT_COINCIDENCE_BIT))
+        if (checkBit(statValue, ppu::STAT_LYC_INTERRUPT_BIT) && checkBit(lcdStatus.getValue(), ppu::STAT_COINCIDENCE_BIT))
             signal = setBit(signal, ppu::IRQ48_LYC_BIT);
     }
 
@@ -479,6 +479,11 @@ void PPU::drawWindowLine(uint32_t currentLine)
     windowLine++;
 }
 
+uint8_t PPU::objectX(uint8_t index) const
+{
+    return emulator.mmu.read(Address(mmu::OAM_ADDRESS_START + index * ppu::SPRITE_BYTES + ppu::OAM_SPRITE_X_BYTE), true);
+}
+
 // Collect up to 10 sprites visible on this line, then render them back-to-front.
 void PPU::drawSpritesForLine(uint32_t currentLine)
 {
@@ -506,12 +511,7 @@ void PPU::drawSpritesForLine(uint32_t currentLine)
     {
         // Sort so that lower X (and among equal X, lower OAM index) wins.
         // We draw in reverse order (last in array drawn first = lowest priority first).
-        std::stable_sort(visible, visible + visibleCount, [this](uint8_t a, uint8_t b)
-        {
-            const uint8_t xA = emulator.mmu.read(Address(mmu::OAM_ADDRESS_START + a * ppu::SPRITE_BYTES + ppu::OAM_SPRITE_X_BYTE), true);
-            const uint8_t xB = emulator.mmu.read(Address(mmu::OAM_ADDRESS_START + b * ppu::SPRITE_BYTES + ppu::OAM_SPRITE_X_BYTE), true);
-            return xA > xB; // higher X = lower priority; draw first
-        });
+        std::stable_sort(visible, visible + visibleCount, ObjectXDescending(*this));
     }
     // For CGB OAM priority mode: higher OAM index = lower priority (draw first).
     // visible[] is already in OAM order (ascending), so reversing gives descending = lower priority first.
@@ -679,12 +679,7 @@ Color PPU::getRealColor(uint8_t pixelValue)
     return Color::White;
 }
 
-void PPU::registerVBlankCallback(const std::function<void(const FrameBuffer&)> &vblankCallback)
-{
-    this->vblankCallback = vblankCallback;
-}
-
 void PPU::draw()
 {
-    vblankCallback(buffer);
+    emulator.frameFinished(buffer);
 }

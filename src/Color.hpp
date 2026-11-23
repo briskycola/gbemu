@@ -51,7 +51,7 @@ class ColorPalette
 class CGBPaletteRAM
 {
     private:
-        std::array<uint8_t, 64> data{}; // 8 palettes * 4 colors * 2 bytes
+        std::array<uint8_t, 64> paletteBytes{}; // 8 palettes * 4 colors * 2 bytes
         uint8_t index = 0;
 
     public:

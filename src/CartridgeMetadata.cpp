@@ -229,23 +229,23 @@ std::string describeDestination(Destination destination)
 
 std::unique_ptr<CartridgeInfo> getInfo(const std::vector<uint8_t> &rom)
 {
-    std::unique_ptr<CartridgeInfo> info;
-    info = std::make_unique<CartridgeInfo>();
+    std::unique_ptr<CartridgeInfo> cartridgeInfo;
+    cartridgeInfo = std::make_unique<CartridgeInfo>();
 
-    info->title = getTitleFromCartridge(rom);
-    info->type = getCartridgeType(rom[cartridge::CARTRIDGE_TYPE_START_ADDRESS]);
-    info->supportsCGB = (rom[cartridge::CGB_FLAG_START_ADDRESS] & cartridge::CGB_SUPPORT_FLAG) != 0;
-    info->cgbOnly = rom[cartridge::CGB_FLAG_START_ADDRESS] == cartridge::CGB_ONLY_FLAG;
-    info->supportsSGB = rom[cartridge::SGB_FLAG_START_ADDRESS] == cartridge::SGB_SUPPORT_FLAG &&
+    cartridgeInfo->title = getTitleFromCartridge(rom);
+    cartridgeInfo->type = getCartridgeType(rom[cartridge::CARTRIDGE_TYPE_START_ADDRESS]);
+    cartridgeInfo->supportsCGB = (rom[cartridge::CGB_FLAG_START_ADDRESS] & cartridge::CGB_SUPPORT_FLAG) != 0;
+    cartridgeInfo->cgbOnly = rom[cartridge::CGB_FLAG_START_ADDRESS] == cartridge::CGB_ONLY_FLAG;
+    cartridgeInfo->supportsSGB = rom[cartridge::SGB_FLAG_START_ADDRESS] == cartridge::SGB_SUPPORT_FLAG &&
         rom[cartridge::OLD_LICENSEE_CODE_START_ADDRESS] == cartridge::USE_NEW_LICENSEE_CODE_FLAG;
-    info->version = cartridge::ROM_VERSION_NUMBER_START_ADDRESS;
-    info->romSize = getRomSize(rom[cartridge::ROM_SIZE_START_ADDRESS]);
-    info->ramSize = getRamSize(rom[cartridge::RAM_SIZE_START_ADDRESS]);
+    cartridgeInfo->version = cartridge::ROM_VERSION_NUMBER_START_ADDRESS;
+    cartridgeInfo->romSize = getRomSize(rom[cartridge::ROM_SIZE_START_ADDRESS]);
+    cartridgeInfo->ramSize = getRamSize(rom[cartridge::RAM_SIZE_START_ADDRESS]);
 
-    std::cout << "Title: " << info->title << "\n";
-    std::cout << "Type: " << describeCartridge(info->type) << "\n";
-    std::cout << "Version: " << std::hex << info->version << std::dec << "\n";
-    std::cout << "ROM Size: " << describeROM(info->romSize) << "\n";
-    std::cout << "RAM Size: " << describeRAM(info->ramSize) << "\n";
-    return info;
+    std::cout << "Title: " << cartridgeInfo->title << "\n";
+    std::cout << "Type: " << describeCartridge(cartridgeInfo->type) << "\n";
+    std::cout << "Version: " << std::hex << cartridgeInfo->version << std::dec << "\n";
+    std::cout << "ROM Size: " << describeROM(cartridgeInfo->romSize) << "\n";
+    std::cout << "RAM Size: " << describeRAM(cartridgeInfo->ramSize) << "\n";
+    return cartridgeInfo;
 }

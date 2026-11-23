@@ -34,7 +34,7 @@ class ScreenWidget final : public QWidget
     public:
         explicit ScreenWidget(QWidget *parent = nullptr);
 
-        void setEmulator(Emulator *value);
+        void setEmulator(Emulator *newEmulator);
         void clear();
         void updateFrame(const FrameBuffer &buffer);
 };

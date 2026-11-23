@@ -56,7 +56,7 @@ uint32_t rgb555ToRGB888(uint16_t value)
 
 CGBPaletteRAM::CGBPaletteRAM(uint8_t fillValue)
 {
-    data.fill(fillValue);
+    paletteBytes.fill(fillValue);
 }
 
 uint8_t CGBPaletteRAM::readIndex() const
@@ -71,12 +71,12 @@ void CGBPaletteRAM::writeIndex(uint8_t value)
 
 uint8_t CGBPaletteRAM::readData() const
 {
-    return data[index & PALETTE_INDEX_MASK];
+    return paletteBytes[index & PALETTE_INDEX_MASK];
 }
 
 void CGBPaletteRAM::writeData(uint8_t value)
 {
-    data[index & PALETTE_INDEX_MASK] = value;
+    paletteBytes[index & PALETTE_INDEX_MASK] = value;
     if (index & AUTO_INCREMENT_FLAG) index = static_cast<uint8_t>(AUTO_INCREMENT_FLAG | ((index + 1) & PALETTE_INDEX_MASK));
 }
 
@@ -84,6 +84,6 @@ uint32_t CGBPaletteRAM::getColor(uint8_t palette, uint8_t color) const
 {
     const uint8_t offset = static_cast<uint8_t>((palette & PALETTE_NUMBER_MASK) * BYTES_PER_PALETTE +
                                                 (color & COLOR_NUMBER_MASK) * BYTES_PER_COLOR);
-    const uint16_t value = data[offset] | (static_cast<uint16_t>(data[offset + 1] & COLOR_HIGH_BYTE_MASK) << 8);
+    const uint16_t value = paletteBytes[offset] | (static_cast<uint16_t>(paletteBytes[offset + 1] & COLOR_HIGH_BYTE_MASK) << 8);
     return rgb555ToRGB888(value);
 }

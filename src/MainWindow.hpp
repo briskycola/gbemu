@@ -2,7 +2,9 @@
 
 #include "APU.hpp"
 #include "Common.hpp"
+#include "Emulator.hpp"
 #include "PPU.hpp"
+#include <QAudio>
 #include <QByteArray>
 #include <QElapsedTimer>
 #include <QMainWindow>
@@ -13,7 +15,6 @@
 #include <string>
 #include <vector>
 
-class Emulator;
 class ScreenWidget;
 class QAudioSink;
 class QIODevice;
@@ -30,7 +31,7 @@ namespace mainwindow
 }
 
 // The application window: menus, ROM loading, frame timing and audio output.
-class MainWindow final : public QMainWindow
+class MainWindow final : public QMainWindow, private VBlankListener
 {
     private:
         ScreenWidget *screen;
@@ -50,7 +51,7 @@ class MainWindow final : public QMainWindow
         static std::string getSaveFilename(const std::string &filename);
         static bool fileExists(const std::string &filename);
         static void saveBatteryState(Emulator *emulator, const std::string &filename);
-        static std::vector<uint8_t> loadState(const std::string &filename);
+        static std::vector<uint8_t> loadBatterySave(const std::string &filename);
 
         void setUpAudioOutput();
         void showError(const QString &message);
@@ -58,6 +59,11 @@ class MainWindow final : public QMainWindow
         bool openROM(const QString &filename);
         void openROMDialog();
         void runFrame();
+        // VBlankListener: shows each finished frame
+        void frameFinished(const FrameBuffer &frame) override;
+        void audioStateChanged(QAudio::State state);
+        // The audio outputs changed: follows the new default
+        void audioDevicesChanged();
 
     public:
         explicit MainWindow(std::vector<uint8_t> bootROM, QWidget *parent = nullptr);

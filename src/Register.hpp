@@ -58,12 +58,12 @@ class ByteRegister : NoCopy
         bool checkBit(const uint8_t bit) const;
         //uint8_t setBit(const uint8_t bit, const bool set);
         //uint8_t clearBit(const uint8_t bit);
-        void setBitTo(const uint8_t bit, const bool set);
+        void setBitTo(const uint8_t bit, const bool isSet);
 
         void increment();
         void decrement();
 
-        bool operator == (uint8_t other);
+        bool operator == (uint8_t otherValue);
 };
 
 class FlagRegister : public ByteRegister
@@ -74,10 +74,10 @@ class FlagRegister : public ByteRegister
         // Specify operations for the flag register.
         void set(const uint8_t newValue) override;
 
-        void setZeroFlag(const bool set);
-        void setSubtractionFlag(const bool set);
-        void setHalfCarryFlag(const bool set);
-        void setCarryFlag(const bool set);
+        void setZeroFlag(const bool isSet);
+        void setSubtractionFlag(const bool isSet);
+        void setHalfCarryFlag(const bool isSet);
+        void setCarryFlag(const bool isSet);
 
         bool zeroFlag() const;
         bool subtractionFlag() const;

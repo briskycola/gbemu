@@ -70,11 +70,11 @@ class CPU
         bool branchTaken = false;
 
         // CPU Registers
-        ByteRegister a, b, c, d, e, h, l;
+        ByteRegister registerA, registerB, registerC, registerD, registerE, registerH, registerL;
 
         // Combined registers when addressing
         // a 16-bit value
-        RegisterPair af, bc, de, hl;
+        RegisterPair registerAF, registerBC, registerDE, registerHL;
 
         // Flag Register for CPU Flags
         //
@@ -85,7 +85,7 @@ class CPU
         // 0x40 - was a subtraction operation
         // 0x20 - lower half of the byte overflowed 15
         // 0x10 - overflowed 255 or underflowed 0 for additions/subtractions
-        FlagRegister f;
+        FlagRegister registerF;
 
         // Program Counter
         WordRegister pc;
@@ -96,10 +96,10 @@ class CPU
         bool handleInterrupts();
         bool handleInterrupt(uint8_t interruptBit, uint16_t interruptVector, uint8_t firedInterrupts);
 
-        void setFlagZero(bool set);
-        void setFlagSubtract(bool set);
-        void setFlagHalfCarry(bool set);
-        void setFlagCarry(bool set);
+        void setFlagZero(bool isSet);
+        void setFlagSubtract(bool isSet);
+        void setFlagHalfCarry(bool isSet);
+        void setFlagCarry(bool isSet);
 
         bool isConditon(Condition condition);
 
@@ -107,27 +107,27 @@ class CPU
         int8_t getSignedByteFromPC();
         uint16_t getWordFromPC();
 
-        void stackPush(const WordValue &reg);
-        void stackPop(WordValue &reg);
+        void stackPush(const WordValue &sourceRegister);
+        void stackPop(WordValue &targetRegister);
 
         // Instruction prototypes
 
         // ADC
         void opcodeAdcImpl(uint8_t value);
         void opcodeAdc();
-        void opcodeAdc(const ByteRegister &reg);
+        void opcodeAdc(const ByteRegister &operandRegister);
         void opcodeAdc(const Address &&address);
 
         // ADD
-        void opcodeAddImpl(uint8_t reg, uint8_t value);
+        void opcodeAddImpl(uint8_t accumulator, uint8_t value);
 
         void opcodeAddA();
-        void opcodeAddA(const ByteRegister &reg);
+        void opcodeAddA(const ByteRegister &operandRegister);
         void opcodeAddA(const Address &address);
 
         void opcodeAddHLImpl(uint16_t value);
-        void opcodeAddHL(const RegisterPair &regPair);
-        void opcodeAddHL(const WordRegister &wordReg);
+        void opcodeAddHL(const RegisterPair &operandRegister);
+        void opcodeAddHL(const WordRegister &operandRegister);
 
         void opcodeAddSP();
         void opcodeAddSigned();
@@ -135,12 +135,12 @@ class CPU
         // AND
         void opcodeAndImpl(uint8_t value);
         void opcodeAnd();
-        void opcodeAnd(ByteRegister &reg);
+        void opcodeAnd(ByteRegister &operandRegister);
         void opcodeAnd(Address &&address);
 
         // BIT
         void opcodeBitImpl(uint8_t bit, uint8_t value);
-        void opcodeBit(uint8_t bit, ByteRegister &reg);
+        void opcodeBit(uint8_t bit, ByteRegister &operandRegister);
         void opcodeBit(uint8_t bit, Address &&address);
 
         // CALL
@@ -153,7 +153,7 @@ class CPU
         // CP
         void opcodeCpImpl(uint8_t value);
         void opcodeCp();
-        void opcodeCp(const ByteRegister &reg);
+        void opcodeCp(const ByteRegister &operandRegister);
         void opcodeCp(const Address &address);
 
         // CPL
@@ -163,9 +163,9 @@ class CPU
         void opcodeDaa();
 
         // DEC
-        void opcodeDec(ByteRegister &reg);
-        void opcodeDec(RegisterPair &reg);
-        void opcodeDec(WordRegister &reg);
+        void opcodeDec(ByteRegister &targetRegister);
+        void opcodeDec(RegisterPair &targetRegister);
+        void opcodeDec(WordRegister &targetRegister);
         void opcodeDec(Address &&address);
 
         // DI
@@ -175,9 +175,9 @@ class CPU
         void opcodeEi();
 
         // INC
-        void opcodeInc(ByteRegister &reg);
-        void opcodeInc(RegisterPair &reg);
-        void opcodeInc(WordRegister &reg);
+        void opcodeInc(ByteRegister &targetRegister);
+        void opcodeInc(RegisterPair &targetRegister);
+        void opcodeInc(WordRegister &targetRegister);
         void opcodeInc(Address &&address);
 
         // JP
@@ -193,23 +193,23 @@ class CPU
         void opcodeHalt();
 
         // LD
-        void opcodeLd(ByteRegister &reg);
-        void opcodeLd(ByteRegister &reg, const ByteRegister &byteReg);
-        void opcodeLd(ByteRegister &reg, const Address &address);
-        void opcodeLd(RegisterPair &reg);
-        void opcodeLd(WordRegister &reg);
-        void opcodeLd(WordRegister &reg, const RegisterPair &regPair);
+        void opcodeLd(ByteRegister &targetRegister);
+        void opcodeLd(ByteRegister &targetRegister, const ByteRegister &sourceRegister);
+        void opcodeLd(ByteRegister &targetRegister, const Address &address);
+        void opcodeLd(RegisterPair &targetRegister);
+        void opcodeLd(WordRegister &targetRegister);
+        void opcodeLd(WordRegister &targetRegister, const RegisterPair &sourceRegister);
         void opcodeLd(const Address &address);
-        void opcodeLd(const Address &address, const ByteRegister &byteReg);
-        void opcodeLd(const Address &address, const WordRegister &wordReg);
+        void opcodeLd(const Address &address, const ByteRegister &sourceRegister);
+        void opcodeLd(const Address &address, const WordRegister &sourceRegister);
 
         // (nn), A
-        void opcodeLdToAddr(const ByteRegister &reg);
-        void opcodeLdFromAddr(ByteRegister &reg);
+        void opcodeLdToAddr(const ByteRegister &sourceRegister);
+        void opcodeLdFromAddr(ByteRegister &targetRegister);
 
         // LDD
-        void opcodeLdd(ByteRegister &reg, const Address &address);
-        void opcodeLdd(const Address &address, const ByteRegister &reg);
+        void opcodeLdd(ByteRegister &targetRegister, const Address &address);
+        void opcodeLdd(const Address &address, const ByteRegister &sourceRegister);
 
         // LDH
         // A, (n)
@@ -225,8 +225,8 @@ class CPU
         void opcodeLdhl();
 
         // LDI
-        void opcodeLdi(ByteRegister &reg, const Address &address);
-        void opcodeLdi(const Address &address, const ByteRegister &reg);
+        void opcodeLdi(ByteRegister &targetRegister, const Address &address);
+        void opcodeLdi(const Address &address, const ByteRegister &sourceRegister);
 
         // NOP
         void opcodeNop();
@@ -234,17 +234,17 @@ class CPU
         // OR
         void opcodeOrImpl(uint8_t value);
         void opcodeOr();
-        void opcodeOr(const ByteRegister &reg);
-        void opcodeOr(const Address &addr);
+        void opcodeOr(const ByteRegister &operandRegister);
+        void opcodeOr(const Address &address);
 
         // POP
-        void opcodePop(RegisterPair &reg);
+        void opcodePop(RegisterPair &targetRegister);
 
         // PUSH
-        void opcodePush(const RegisterPair &reg);
+        void opcodePush(const RegisterPair &sourceRegister);
 
         // RES
-        void opcodeRes(uint8_t bit, ByteRegister &reg);
+        void opcodeRes(uint8_t bit, ByteRegister &targetRegister);
         void opcodeRes(uint8_t bit, Address &&address);
 
         // RET
@@ -256,7 +256,7 @@ class CPU
 
         // RL
         uint8_t opcodeRlImpl(uint8_t value);
-        void opcodeRl(ByteRegister &reg);
+        void opcodeRl(ByteRegister &targetRegister);
         void opcodeRl(Address &&address);
 
         // RLA
@@ -264,7 +264,7 @@ class CPU
 
         // RLC
         uint8_t opcodeRlcImpl(uint8_t value);
-        void opcodeRlc(ByteRegister &reg);
+        void opcodeRlc(ByteRegister &targetRegister);
         void opcodeRlc(Address &&address);
 
         // RLCA
@@ -272,7 +272,7 @@ class CPU
 
         // RR
         uint8_t opcodeRrImpl(uint8_t value);
-        void opcodeRr(ByteRegister &reg);
+        void opcodeRr(ByteRegister &targetRegister);
         void opcodeRr(Address &&address);
 
         // RRA
@@ -280,7 +280,7 @@ class CPU
 
         // RRC
         uint8_t opcodeRrcImpl(uint8_t value);
-        void opcodeRrc(ByteRegister &reg);
+        void opcodeRrc(ByteRegister &targetRegister);
         void opcodeRrc(Address &&address);
 
         // RRCA
@@ -292,29 +292,29 @@ class CPU
         // SBC
         void opcodeSbcImpl(const uint8_t value);
         void opcodeSbc();
-        void opcodeSbc(ByteRegister &reg);
+        void opcodeSbc(ByteRegister &operandRegister);
         void opcodeSbc(Address &&address);
 
         // SCF
         void opcodeScf();
 
         // SET
-        void opcodeSet(uint8_t bit, ByteRegister &reg);
+        void opcodeSet(uint8_t bit, ByteRegister &targetRegister);
         void opcodeSet(uint8_t bit, Address &&address);
 
         // SLA
         uint8_t opcodeSlaImpl(uint8_t value);
-        void opcodeSla(ByteRegister &reg);
+        void opcodeSla(ByteRegister &targetRegister);
         void opcodeSla(Address &&address);
 
         // SRA
         uint8_t opcodeSraImpl(uint8_t value);
-        void opcodeSra(ByteRegister &reg);
+        void opcodeSra(ByteRegister &targetRegister);
         void opcodeSra(Address &&address);
 
         // SRL
         uint8_t opcodeSrlImpl(uint8_t value);
-        void opcodeSrl(ByteRegister &reg);
+        void opcodeSrl(ByteRegister &targetRegister);
         void opcodeSrl(Address &&address);
 
         // STOP
@@ -323,18 +323,18 @@ class CPU
         // SUB
         void opcodeSubImpl(uint8_t value);
         void opcodeSub();
-        void opcodeSub(ByteRegister &reg);
+        void opcodeSub(ByteRegister &operandRegister);
         void opcodeSub(Address &&address);
 
         // SWAP
         uint8_t opcodeSwapImpl(uint8_t value);
-        void opcodeSwap(ByteRegister &reg);
+        void opcodeSwap(ByteRegister &targetRegister);
         void opcodeSwap(Address &&address);
 
         // XOR
         void opcodeXorImpl(uint8_t value);
         void opcodeXor();
-        void opcodeXor(const ByteRegister &reg);
+        void opcodeXor(const ByteRegister &operandRegister);
         void opcodeXor(const Address &address);
 
         // Opcodes

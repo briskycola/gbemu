@@ -51,9 +51,9 @@ static uint32_t readColor(const std::array<uint8_t, sgb::SGB_PACKET_BYTES * sgb:
 
 SGB::SGB()
 {
-    for (uint8_t p = 0; p < sgb::SGB_PALETTE_COUNT; p++)
-        for (uint8_t c = 0; c < sgb::SGB_COLORS_PER_PALETTE; c++)
-            palettes[p * sgb::SGB_COLORS_PER_PALETTE + c] = rgb555ToRGB888(DEFAULT_PALETTE[c]);
+    for (uint8_t paletteNumber = 0; paletteNumber < sgb::SGB_PALETTE_COUNT; paletteNumber++)
+        for (uint8_t colorNumber = 0; colorNumber < sgb::SGB_COLORS_PER_PALETTE; colorNumber++)
+            palettes[paletteNumber * sgb::SGB_COLORS_PER_PALETTE + colorNumber] = rgb555ToRGB888(DEFAULT_PALETTE[colorNumber]);
     attributes.fill(0);
     previousFrame.fill(shadeToRGB(Color::White));
 }
@@ -120,42 +120,42 @@ void SGB::writeJOYP(uint8_t value)
 
 void SGB::commandReady()
 {
-    const uint8_t op = command[0] >> COMMAND_SHIFT;
+    const uint8_t commandCode = command[0] >> COMMAND_SHIFT;
 
     // PAL01, PAL23, PAL03, and PAL12: set two palettes at once.
     // Bytes 1-2 are the color 0 shared by every palette, bytes 3-8
     // the first palette's colors 1-3, and bytes 9-14 the second's.
-    if (op <= COMMAND_PAL12)
+    if (commandCode <= COMMAND_PAL12)
     {
-        const uint8_t first = op == COMMAND_PAL01 ? 0 : (op == COMMAND_PAL23 ? 2 : (op == COMMAND_PAL03 ? 0 : 1));
-        const uint8_t second = op == COMMAND_PAL01 ? 1 : (op == COMMAND_PAL23 ? 3 : (op == COMMAND_PAL03 ? 3 : 2));
+        const uint8_t first = commandCode == COMMAND_PAL01 ? 0 : (commandCode == COMMAND_PAL23 ? 2 : (commandCode == COMMAND_PAL03 ? 0 : 1));
+        const uint8_t second = commandCode == COMMAND_PAL01 ? 1 : (commandCode == COMMAND_PAL23 ? 3 : (commandCode == COMMAND_PAL03 ? 3 : 2));
         const uint32_t color0 = readColor(command, 1);
-        for (uint8_t p = 0; p < sgb::SGB_PALETTE_COUNT; p++) palettes[p * sgb::SGB_COLORS_PER_PALETTE] = color0;
-        for (uint8_t i = 0; i < sgb::SGB_COLORS_PER_PALETTE - 1; i++)
+        for (uint8_t paletteNumber = 0; paletteNumber < sgb::SGB_PALETTE_COUNT; paletteNumber++) palettes[paletteNumber * sgb::SGB_COLORS_PER_PALETTE] = color0;
+        for (uint8_t colorNumber = 0; colorNumber < sgb::SGB_COLORS_PER_PALETTE - 1; colorNumber++)
         {
-            palettes[first * sgb::SGB_COLORS_PER_PALETTE + i + 1] = readColor(command, 3 + i * 2);
-            palettes[second * sgb::SGB_COLORS_PER_PALETTE + i + 1] = readColor(command, 9 + i * 2);
+            palettes[first * sgb::SGB_COLORS_PER_PALETTE + colorNumber + 1] = readColor(command, 3 + colorNumber * 2);
+            palettes[second * sgb::SGB_COLORS_PER_PALETTE + colorNumber + 1] = readColor(command, 9 + colorNumber * 2);
         }
         return;
     }
 
     // ATTR_LIN: byte 1 is the number of entries. In each entry, bits 0-4
     // are the row/column, bits 5-6 the palette, and bit 7 picks a row.
-    if (op == COMMAND_ATTR_LIN)
+    if (commandCode == COMMAND_ATTR_LIN)
     {
         const uint8_t count = std::min<uint8_t>(command[1], MAX_ATTRIBUTE_LINES);
-        for (uint8_t i = 0; i < count; i++)
+        for (uint8_t lineByteIndex = 0; lineByteIndex < count; lineByteIndex++)
         {
-            const uint8_t data = command[2 + i];
-            const uint8_t palette = (data >> 5) & 3;
-            const uint8_t line = data & 0x1F;
-            if (data & 0x80)
+            const uint8_t lineByte = command[2 + lineByteIndex];
+            const uint8_t palette = (lineByte >> 5) & 3;
+            const uint8_t line = lineByte & 0x1F;
+            if (lineByte & 0x80)
             {
                 if (line < sgb::SGB_ATTRIBUTE_ROWS)
-                    for (uint8_t x = 0; x < sgb::SGB_ATTRIBUTE_COLUMNS; x++) attributes[line * sgb::SGB_ATTRIBUTE_COLUMNS + x] = palette;
+                    for (uint8_t column = 0; column < sgb::SGB_ATTRIBUTE_COLUMNS; column++) attributes[line * sgb::SGB_ATTRIBUTE_COLUMNS + column] = palette;
             }
             else if (line < sgb::SGB_ATTRIBUTE_COLUMNS)
-                for (uint8_t y = 0; y < sgb::SGB_ATTRIBUTE_ROWS; y++) attributes[y * sgb::SGB_ATTRIBUTE_COLUMNS + line] = palette;
+                for (uint8_t row = 0; row < sgb::SGB_ATTRIBUTE_ROWS; row++) attributes[row * sgb::SGB_ATTRIBUTE_COLUMNS + line] = palette;
         }
         return;
     }
@@ -163,17 +163,17 @@ void SGB::commandReady()
     // ATTR_DIV: byte 1 holds the palettes for cells after the line
     // (bits 0-1), before it (bits 2-3), and on it (bits 4-5); bit 6
     // makes the line horizontal. Byte 2 is the line's position.
-    if (op == COMMAND_ATTR_DIV)
+    if (commandCode == COMMAND_ATTR_DIV)
     {
         const uint8_t mode = command[1];
         const uint8_t low = (mode >> 2) & 3;
         const uint8_t middle = (mode >> 4) & 3;
         const uint8_t high = mode & 3;
         const uint8_t line = command[2] & 0x1F;
-        for (uint8_t y = 0; y < sgb::SGB_ATTRIBUTE_ROWS; y++) for (uint8_t x = 0; x < sgb::SGB_ATTRIBUTE_COLUMNS; x++)
+        for (uint8_t row = 0; row < sgb::SGB_ATTRIBUTE_ROWS; row++) for (uint8_t column = 0; column < sgb::SGB_ATTRIBUTE_COLUMNS; column++)
         {
-            const uint8_t coord = (mode & 0x40) ? y : x;
-            attributes[y * sgb::SGB_ATTRIBUTE_COLUMNS + x] = coord < line ? low : (coord == line ? middle : high);
+            const uint8_t cellPosition = (mode & 0x40) ? row : column;
+            attributes[row * sgb::SGB_ATTRIBUTE_COLUMNS + column] = cellPosition < line ? low : (cellPosition == line ? middle : high);
         }
         return;
     }
@@ -181,24 +181,24 @@ void SGB::commandReady()
     // ATTR_CHR: bytes 1-2 are the starting cell, bytes 3-4 the number
     // of cells, and bit 0 of byte 5 fills down columns instead of
     // across rows. From byte 6, each byte holds four 2-bit palettes.
-    if (op == COMMAND_ATTR_CHR)
+    if (commandCode == COMMAND_ATTR_CHR)
     {
-        uint8_t x = command[1], y = command[2];
+        uint8_t column = command[1], row = command[2];
         const uint16_t count = command[3] | (command[4] << 8);
         const bool vertical = (command[5] & 1) != 0;
-        for (uint16_t i = 0; i < count && i < sgb::SGB_ATTRIBUTE_COLUMNS * sgb::SGB_ATTRIBUTE_ROWS; i++)
+        for (uint16_t cellIndex = 0; cellIndex < count && cellIndex < sgb::SGB_ATTRIBUTE_COLUMNS * sgb::SGB_ATTRIBUTE_ROWS; cellIndex++)
         {
-            const uint8_t palette = (command[6 + i / 4] >> (((~i) & 3) * 2)) & 3;
-            if (x >= sgb::SGB_ATTRIBUTE_COLUMNS || y >= sgb::SGB_ATTRIBUTE_ROWS) break;
-            attributes[y * sgb::SGB_ATTRIBUTE_COLUMNS + x] = palette;
-            if (vertical) { if (++y == sgb::SGB_ATTRIBUTE_ROWS) { y = 0; if (++x == sgb::SGB_ATTRIBUTE_COLUMNS) break; } }
-            else { if (++x == sgb::SGB_ATTRIBUTE_COLUMNS) { x = 0; if (++y == sgb::SGB_ATTRIBUTE_ROWS) break; } }
+            const uint8_t palette = (command[6 + cellIndex / 4] >> (((~cellIndex) & 3) * 2)) & 3;
+            if (column >= sgb::SGB_ATTRIBUTE_COLUMNS || row >= sgb::SGB_ATTRIBUTE_ROWS) break;
+            attributes[row * sgb::SGB_ATTRIBUTE_COLUMNS + column] = palette;
+            if (vertical) { if (++row == sgb::SGB_ATTRIBUTE_ROWS) { row = 0; if (++column == sgb::SGB_ATTRIBUTE_COLUMNS) break; } }
+            else { if (++column == sgb::SGB_ATTRIBUTE_COLUMNS) { column = 0; if (++row == sgb::SGB_ATTRIBUTE_ROWS) break; } }
         }
         return;
     }
 
     // MLT_REQ: byte 1 requests 1 (0), 2 (1), or 4 (3) players
-    if (op == COMMAND_MLT_REQ)
+    if (commandCode == COMMAND_MLT_REQ)
     {
         const uint8_t request = command[1] & 3;
         playerCount = request == 0 ? 1 : (request == 1 ? 2 : (request == 3 ? 4 : 1));
@@ -210,12 +210,12 @@ void SGB::commandReady()
     // a control byte (bits 0-2 change the inside, border, and outside),
     // a byte with those three palettes, and the left, top, right, and
     // bottom cells of the rectangle.
-    if (op == COMMAND_ATTR_BLK)
+    if (commandCode == COMMAND_ATTR_BLK)
     {
         const uint8_t count = std::min<uint8_t>(command[1], MAX_ATTRIBUTE_BLOCKS);
-        for (uint8_t i = 0; i < count; i++)
+        for (uint8_t blockIndex = 0; blockIndex < count; blockIndex++)
         {
-            const uint8_t *block = &command[2 + i * ATTRIBUTE_BLOCK_BYTES];
+            const uint8_t *block = &command[2 + blockIndex * ATTRIBUTE_BLOCK_BYTES];
             const uint8_t control = block[0];
             const uint8_t insidePalette = block[1] & 3;
             const uint8_t middlePalette = (block[1] >> 2) & 3;
@@ -231,25 +231,25 @@ void SGB::commandReady()
             else if (changeOutside && !changeEdge && !changeInside) { changeEdge = true; edgePalette = outsidePalette; }
             const uint8_t left = block[2] & 0x1F, top = block[3] & 0x1F;
             const uint8_t right = block[4] & 0x1F, bottom = block[5] & 0x1F;
-            for (uint8_t y = 0; y < sgb::SGB_ATTRIBUTE_ROWS; y++) for (uint8_t x = 0; x < sgb::SGB_ATTRIBUTE_COLUMNS; x++)
+            for (uint8_t row = 0; row < sgb::SGB_ATTRIBUTE_ROWS; row++) for (uint8_t column = 0; column < sgb::SGB_ATTRIBUTE_COLUMNS; column++)
             {
-                const bool outside = x < left || x > right || y < top || y > bottom;
-                const bool inside = x > left && x < right && y > top && y < bottom;
-                const bool edge = !outside && !inside;
-                if (outside && changeOutside) attributes[y * sgb::SGB_ATTRIBUTE_COLUMNS + x] = outsidePalette;
-                else if (inside && changeInside) attributes[y * sgb::SGB_ATTRIBUTE_COLUMNS + x] = insidePalette;
-                else if (edge && changeEdge) attributes[y * sgb::SGB_ATTRIBUTE_COLUMNS + x] = edgePalette;
+                const bool outside = column < left || column > right || row < top || row > bottom;
+                const bool inside = column > left && column < right && row > top && row < bottom;
+                const bool onEdge = !outside && !inside;
+                if (outside && changeOutside) attributes[row * sgb::SGB_ATTRIBUTE_COLUMNS + column] = outsidePalette;
+                else if (inside && changeInside) attributes[row * sgb::SGB_ATTRIBUTE_COLUMNS + column] = insidePalette;
+                else if (onEdge && changeEdge) attributes[row * sgb::SGB_ATTRIBUTE_COLUMNS + column] = edgePalette;
             }
         }
         return;
     }
 
-    if (op == COMMAND_MASK_EN) maskMode = command[1] & 3;
+    if (commandCode == COMMAND_MASK_EN) maskMode = command[1] & 3;
 }
 
-uint32_t SGB::getColor(uint8_t palette, uint8_t color, uint8_t x, uint8_t y)
+uint32_t SGB::getColor(uint8_t palette, uint8_t color, uint8_t pixelX, uint8_t pixelY)
 {
-    const size_t index = y * common::GAMEBOY_WIDTH + x;
+    const size_t index = pixelY * common::GAMEBOY_WIDTH + pixelX;
     if (maskMode == MASK_FREEZE) return previousFrame[index];
     uint32_t rgb = maskMode == MASK_BLACK ? shadeToRGB(Color::Black) :
         (maskMode == MASK_COLOR0 ? palettes[0]
@@ -258,9 +258,9 @@ uint32_t SGB::getColor(uint8_t palette, uint8_t color, uint8_t x, uint8_t y)
     return rgb;
 }
 
-uint8_t SGB::getAttribute(uint8_t x, uint8_t y) const
+uint8_t SGB::getAttribute(uint8_t pixelX, uint8_t pixelY) const
 {
-    const uint8_t row = std::min<uint8_t>(y / ATTRIBUTE_CELL_SIZE, sgb::SGB_ATTRIBUTE_ROWS - 1);
-    const uint8_t column = std::min<uint8_t>(x / ATTRIBUTE_CELL_SIZE, sgb::SGB_ATTRIBUTE_COLUMNS - 1);
+    const uint8_t row = std::min<uint8_t>(pixelY / ATTRIBUTE_CELL_SIZE, sgb::SGB_ATTRIBUTE_ROWS - 1);
+    const uint8_t column = std::min<uint8_t>(pixelX / ATTRIBUTE_CELL_SIZE, sgb::SGB_ATTRIBUTE_COLUMNS - 1);
     return attributes[row * sgb::SGB_ATTRIBUTE_COLUMNS + column];
 }

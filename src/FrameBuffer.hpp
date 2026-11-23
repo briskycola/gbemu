@@ -11,12 +11,12 @@ class FrameBuffer
         uint32_t height;
         std::vector<Color> buffer;
         std::vector<uint32_t> rgbBuffer;
-        uint32_t pixelIndex(uint32_t x, uint32_t y) const;
+        uint32_t pixelIndex(uint32_t pixelX, uint32_t pixelY) const;
     public:
         FrameBuffer(uint32_t width, uint32_t height);
-        void setPixel(uint32_t x, uint32_t y, Color color);
+        void setPixel(uint32_t pixelX, uint32_t pixelY, Color color);
         Color getPixel(uint32_t x, uint32_t y) const;
-        uint32_t getPixelRGB(uint32_t x, uint32_t y) const;
-        void setPixelRGB(uint32_t x, uint32_t y, uint32_t rgb, uint8_t shade);
+        uint32_t getPixelRGB(uint32_t pixelX, uint32_t pixelY) const;
+        void setPixelRGB(uint32_t pixelX, uint32_t pixelY, uint32_t rgb, uint8_t shade);
         void reset();
 };

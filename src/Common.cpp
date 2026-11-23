@@ -39,7 +39,7 @@ uint8_t clearBit(const uint8_t value, const uint8_t bit)
     return static_cast<uint8_t>(value & ~(1 << bit));
 }
 
-uint8_t setBitTo(const uint8_t value, const uint8_t bit, const bool set)
+uint8_t setBitTo(const uint8_t value, const uint8_t bit, const bool isSet)
 {
-    return set ? setBit(value, bit) : clearBit(value, bit);
+    return isSet ? setBit(value, bit) : clearBit(value, bit);
 }

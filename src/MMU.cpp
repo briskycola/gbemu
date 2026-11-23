@@ -438,7 +438,7 @@ void MMU::copyOAMDMAByte()
 
 void MMU::tickOAMDMA(const uint32_t mCycles)
 {
-    for (uint32_t i = 0; i < mCycles; i++)
+    for (uint32_t cycle = 0; cycle < mCycles; cycle++)
     {
         // A transfer that is already running keeps going during a
         // restart's startup delay, so OAM stays locked throughout
@@ -486,17 +486,17 @@ bool MMU::oamDMABlocksCPU(const uint16_t address) const
 void MMU::transferHDMABlock()
 {
     if (!hdmaBlocksRemaining) return;
-    for (uint8_t i = 0; i < mmu::HDMA_BLOCK_SIZE; i++)
+    for (uint8_t byteIndex = 0; byteIndex < mmu::HDMA_BLOCK_SIZE; byteIndex++)
     {
-        const uint16_t source = hdmaSource + i;
-        const uint16_t destination = hdmaDestination + i;
+        const uint16_t source = hdmaSource + byteIndex;
+        const uint16_t destination = hdmaDestination + byteIndex;
 
         // HDMA can only read from cartridge ROM/RAM and work RAM
         const bool validSource = source <= mmu::CARTRIDGE_ROM_ADDRESS_END ||
             (source >= mmu::CARTRIDGE_RAM_ADDRESS_START && source <= mmu::ECHO_RAM_ADDRESS_END);
-        const uint8_t data = validSource ? read(Address(source), true) : io::UNMAPPED_READ_VALUE;
+        const uint8_t transferredByte = validSource ? read(Address(source), true) : io::UNMAPPED_READ_VALUE;
         if (destination >= mmu::VRAM_ADDRESS_START && destination <= mmu::VRAM_ADDRESS_END)
-            write(Address(destination), data, true);
+            write(Address(destination), transferredByte, true);
     }
     hdmaSource += mmu::HDMA_BLOCK_SIZE;
 

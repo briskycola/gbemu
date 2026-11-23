@@ -11,11 +11,23 @@
 #include "SGB.hpp"
 #include <memory>
 
+// Is given each frame as the PPU finishes it, at the start of VBlank
+class VBlankListener
+{
+    public:
+        virtual ~VBlankListener() = default;
+        virtual void frameFinished(const FrameBuffer &frame) = 0;
+};
+
 class Emulator
 {
     private:
         std::shared_ptr<Cartridge> cartridge;
         uint32_t elapsedCycles = 0;
+        // Is given the frames of the runFrame() call in progress
+        VBlankListener *frameListener = nullptr;
+        // Whether the frame runFrame() is running has been drawn
+        bool frameDrawn = false;
         uint16_t dmaCyclesRemaining = 0;
         // General-purpose DMA (GDMA) freezes both the CPU and the PPU for
         // the entire transfer duration.  HDMA blocks freeze only the CPU
@@ -51,12 +63,15 @@ class Emulator
         APU apu;
 
         void tick();
+
+        // The PPU finished a frame: passes it on to the listener
+        void frameFinished(const FrameBuffer &frame);
     public:
         Emulator(const std::vector<uint8_t> &cartridgeData, const std::vector<uint8_t> &saveData = {},
                  const std::vector<uint8_t> &cgbBootROM = {});
         const std::vector<uint8_t>& getCartridgeRAM();
         std::vector<int16_t> takeAudioSamples();
-        void runFrame(const std::function<void(const FrameBuffer&)> &vblankCallback);
+        void runFrame(VBlankListener &listener);
 
         void buttonPressed(GBButton button);
         void buttonReleased(GBButton button);

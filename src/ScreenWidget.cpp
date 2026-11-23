@@ -69,7 +69,7 @@ void ScreenWidget::keyReleaseEvent(QKeyEvent *event)
     else QWidget::keyReleaseEvent(event);
 }
 
-void ScreenWidget::setEmulator(Emulator *value) { emulator = value; }
+void ScreenWidget::setEmulator(Emulator *newEmulator) { emulator = newEmulator; }
 
 void ScreenWidget::clear()
 {
@@ -82,16 +82,16 @@ void ScreenWidget::updateFrame(const FrameBuffer &buffer)
 {
     if (image.size() != QSize(common::GAMEBOY_WIDTH, common::GAMEBOY_HEIGHT))
         image = QImage(common::GAMEBOY_WIDTH, common::GAMEBOY_HEIGHT, QImage::Format_RGBA8888);
-    for (uint32_t y = 0; y < common::GAMEBOY_HEIGHT; y++)
+    for (uint32_t pixelY = 0; pixelY < common::GAMEBOY_HEIGHT; pixelY++)
     {
-        auto *row = image.scanLine(static_cast<int>(y));
-        for (uint32_t x = 0; x < common::GAMEBOY_WIDTH; x++)
+        auto *row = image.scanLine(static_cast<int>(pixelY));
+        for (uint32_t pixelX = 0; pixelX < common::GAMEBOY_WIDTH; pixelX++)
         {
-            const uint32_t rgb = buffer.getPixelRGB(x, y);
-            row[4 * x + 0] = static_cast<uchar>((rgb >> 16) & 0xFF); // red
-            row[4 * x + 1] = static_cast<uchar>((rgb >> 8) & 0xFF);  // green
-            row[4 * x + 2] = static_cast<uchar>(rgb & 0xFF);         // blue
-            row[4 * x + 3] = 0xFF;                                  // alpha
+            const uint32_t rgb = buffer.getPixelRGB(pixelX, pixelY);
+            row[4 * pixelX + 0] = static_cast<uchar>((rgb >> 16) & 0xFF); // red
+            row[4 * pixelX + 1] = static_cast<uchar>((rgb >> 8) & 0xFF);  // green
+            row[4 * pixelX + 2] = static_cast<uchar>(rgb & 0xFF);         // blue
+            row[4 * pixelX + 3] = 0xFF;                                  // alpha
         }
     }
     update();

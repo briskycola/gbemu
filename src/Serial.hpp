@@ -13,7 +13,7 @@ namespace io
 class Serial
 {
     private:
-        uint8_t data;
+        uint8_t serialData;
     public:
         Serial();
 

@@ -9,20 +9,20 @@
 // ADC
 void CPU::opcodeAdcImpl(uint8_t value)
 {
-    uint8_t reg = a.getValue();
-    uint8_t carry = f.getCarryFlagValue();
+    uint8_t accumulator = registerA.getValue();
+    uint8_t carry = registerF.getCarryFlagValue();
 
-    uint32_t fullResult = reg + value + carry;
+    uint32_t fullResult = accumulator + value + carry;
     uint8_t result = static_cast<uint8_t>(fullResult);
 
     setFlagZero(result == 0);
     setFlagSubtract(false);
     // Half carry: the low nibbles overflow past bit 3.
     // Carry: the sum overflows past bit 7.
-    setFlagHalfCarry(((reg & 0xF) + (value & 0xF) + carry) > 0xF);
+    setFlagHalfCarry(((accumulator & 0xF) + (value & 0xF) + carry) > 0xF);
     setFlagCarry(fullResult > 0xFF);
 
-    a.set(result);
+    registerA.set(result);
 }
 
 void CPU::opcodeAdc()
@@ -30,9 +30,9 @@ void CPU::opcodeAdc()
     opcodeAdcImpl(getByteFromPC());
 }
 
-void CPU::opcodeAdc(const ByteRegister &reg)
+void CPU::opcodeAdc(const ByteRegister &operandRegister)
 {
-    opcodeAdcImpl(reg.getValue());
+    opcodeAdcImpl(operandRegister.getValue());
 }
 
 void CPU::opcodeAdc(const Address &&address)
@@ -41,69 +41,69 @@ void CPU::opcodeAdc(const Address &&address)
 }
 
 // ADD
-void CPU::opcodeAddImpl(uint8_t reg, uint8_t value)
+void CPU::opcodeAddImpl(uint8_t accumulator, uint8_t value)
 {
-    uint32_t result = reg + value;
-    a.set(static_cast<uint8_t>(result));
+    uint32_t result = accumulator + value;
+    registerA.set(static_cast<uint8_t>(result));
 
-    setFlagZero(a.getValue() == 0);
+    setFlagZero(registerA.getValue() == 0);
     setFlagSubtract(false);
     // Half carry out of bit 3, carry out of bit 7
-    setFlagHalfCarry((reg & 0xF) + (value & 0xF) > 0xF);
+    setFlagHalfCarry((accumulator & 0xF) + (value & 0xF) > 0xF);
     setFlagCarry((result & 0x100) != 0);
 }
 
 void CPU::opcodeAddA()
 {
-    opcodeAddImpl(a.getValue(), getByteFromPC());
+    opcodeAddImpl(registerA.getValue(), getByteFromPC());
 }
 
-void CPU::opcodeAddA(const ByteRegister &reg)
+void CPU::opcodeAddA(const ByteRegister &operandRegister)
 {
-    opcodeAddImpl(a.getValue(), reg.getValue());
+    opcodeAddImpl(registerA.getValue(), operandRegister.getValue());
 }
 
 void CPU::opcodeAddA(const Address &address)
 {
-    opcodeAddImpl(a.getValue(), emulator.mmu.read(address));
+    opcodeAddImpl(registerA.getValue(), emulator.mmu.read(address));
 }
 
 void CPU::opcodeAddHLImpl(uint16_t value)
 {
-    uint16_t reg = hl.getValue();
-    uint32_t result = reg + value;
+    uint16_t oldHL = registerHL.getValue();
+    uint32_t result = oldHL + value;
 
     setFlagSubtract(false);
     // 16-bit add: half carry out of bit 11, carry out of bit 15
-    setFlagHalfCarry((reg & 0xFFF) + (value & 0xFFF) > 0xFFF);
+    setFlagHalfCarry((oldHL & 0xFFF) + (value & 0xFFF) > 0xFFF);
     setFlagCarry((result & 0x10000) != 0);
 
-    hl.set(static_cast<uint16_t>(result));
+    registerHL.set(static_cast<uint16_t>(result));
 }
 
-void CPU::opcodeAddHL(const RegisterPair &regPair)
+void CPU::opcodeAddHL(const RegisterPair &operandRegister)
 {
-    opcodeAddHLImpl(regPair.getValue());
+    opcodeAddHLImpl(operandRegister.getValue());
 }
 
-void CPU::opcodeAddHL(const WordRegister &wordReg)
+void CPU::opcodeAddHL(const WordRegister &operandRegister)
 {
-    opcodeAddHLImpl(wordReg.getValue());
+    opcodeAddHLImpl(operandRegister.getValue());
 }
 
 void CPU::opcodeAddSP()
 {
-    uint16_t reg = sp.getValue();
+    uint16_t oldSP = sp.getValue();
     int8_t value = getSignedByteFromPC();
 
-    int32_t result = static_cast<int32_t>(reg + value);
+    int32_t result = static_cast<int32_t>(oldSP + value);
 
     setFlagZero(false);
     setFlagSubtract(false);
     // SP + signed offset sets the flags from the low byte:
     // half carry out of bit 3 and carry out of bit 7
-    setFlagHalfCarry(((reg ^ value ^ (result & 0xFFFF)) & 0x10) == 0x10);
-    setFlagCarry(((reg ^ value ^ (result & 0xFFFF)) & 0x100) == 0x100);
+    setFlagHalfCarry(((oldSP ^ value ^ (result & 0xFFFF)) & 0x10) == 0x10);
+    setFlagCarry(((oldSP ^ value ^ (result & 0xFFFF)) & 0x100) == 0x100);
 
     sp.set(static_cast<uint16_t>(result));
 }
@@ -111,12 +111,12 @@ void CPU::opcodeAddSP()
 // AND
 void CPU::opcodeAndImpl(uint8_t value)
 {
-    uint8_t reg = a.getValue();
-    uint8_t result = reg & value;
+    uint8_t accumulator = registerA.getValue();
+    uint8_t result = accumulator & value;
 
-    a.set(result);
+    registerA.set(result);
 
-    setFlagZero(a.getValue() == 0);
+    setFlagZero(registerA.getValue() == 0);
     setFlagSubtract(false);
     setFlagHalfCarry(true);
     setFlagCarry(false);
@@ -127,14 +127,14 @@ void CPU::opcodeAnd()
     opcodeAndImpl(getByteFromPC());
 }
 
-void CPU::opcodeAnd(ByteRegister &reg)
+void CPU::opcodeAnd(ByteRegister &operandRegister)
 {
-    opcodeAndImpl(reg.getValue());
+    opcodeAndImpl(operandRegister.getValue());
 }
 
-void CPU::opcodeAnd(Address &&addr)
+void CPU::opcodeAnd(Address &&address)
 {
-    opcodeAndImpl(emulator.mmu.read(addr));
+    opcodeAndImpl(emulator.mmu.read(address));
 }
 
 // BIT
@@ -145,9 +145,9 @@ void CPU::opcodeBitImpl(const uint8_t bit, const uint8_t value)
     setFlagHalfCarry(true);
 }
 
-void CPU::opcodeBit(const uint8_t bit, ByteRegister &reg)
+void CPU::opcodeBit(const uint8_t bit, ByteRegister &operandRegister)
 {
-    opcodeBitImpl(bit, reg.getValue());
+    opcodeBitImpl(bit, operandRegister.getValue());
 }
 
 void CPU::opcodeBit(const uint8_t bit, Address &&address)
@@ -181,20 +181,20 @@ void CPU::opcodeCcf()
 {
     setFlagSubtract(false);
     setFlagHalfCarry(false);
-    setFlagCarry(!f.carryFlag());
+    setFlagCarry(!registerF.carryFlag());
 }
 
 // CP
 void CPU::opcodeCpImpl(const uint8_t value)
 {
-    uint8_t reg = a.getValue();
-    uint8_t result = static_cast<uint8_t>(reg - value);
+    uint8_t accumulator = registerA.getValue();
+    uint8_t result = static_cast<uint8_t>(accumulator - value);
 
     setFlagZero(result == 0);
     setFlagSubtract(true);
     // Half carry: the low nibble needs a borrow from bit 4
-    setFlagHalfCarry(((reg & 0xF) - (value & 0xF)) < 0);
-    setFlagCarry(reg < value);
+    setFlagHalfCarry(((accumulator & 0xF) - (value & 0xF)) < 0);
+    setFlagCarry(accumulator < value);
 }
 
 void CPU::opcodeCp()
@@ -202,9 +202,9 @@ void CPU::opcodeCp()
     opcodeCpImpl(getByteFromPC());
 }
 
-void CPU::opcodeCp(const ByteRegister &reg)
+void CPU::opcodeCp(const ByteRegister &operandRegister)
 {
-    opcodeCpImpl(reg.getValue());
+    opcodeCpImpl(operandRegister.getValue());
 }
 
 void CPU::opcodeCp(const Address &address)
@@ -215,9 +215,9 @@ void CPU::opcodeCp(const Address &address)
 // CPL
 void CPU::opcodeCpl()
 {
-    uint8_t reg = a.getValue();
-    uint8_t result = ~reg;
-    a.set(result);
+    uint8_t accumulator = registerA.getValue();
+    uint8_t result = ~accumulator;
+    registerA.set(result);
 
     setFlagSubtract(true);
     setFlagHalfCarry(true);
@@ -226,31 +226,31 @@ void CPU::opcodeCpl()
 // DAA
 void CPU::opcodeDaa()
 {
-    uint8_t reg = a.getValue();
+    uint8_t accumulator = registerA.getValue();
 
     // Adjust A back into binary-coded decimal after an add or
     // subtract. 0x06 fixes the low digit and 0x60 the high digit
     // when it went past 9 (or carried/borrowed).
-    uint16_t correction = f.carryFlag() ? 0x60 : 0x00;
+    uint16_t correction = registerF.carryFlag() ? 0x60 : 0x00;
 
-    if (f.halfCarryFlag() || !f.subtractionFlag() && ((reg & 0x0F) > 9))
+    if (registerF.halfCarryFlag() || !registerF.subtractionFlag() && ((accumulator & 0x0F) > 9))
     {
         correction |= 0x06;
     }
 
-    if (f.carryFlag() || (!f.subtractionFlag() && (reg > 0x99)))
+    if (registerF.carryFlag() || (!registerF.subtractionFlag() && (accumulator > 0x99)))
     {
         correction |= 0x60;
     }
 
-    if (f.subtractionFlag())
+    if (registerF.subtractionFlag())
     {
-        reg = static_cast<uint8_t>(reg - correction);
+        accumulator = static_cast<uint8_t>(accumulator - correction);
     }
 
     else
     {
-        reg = static_cast<uint8_t>(reg + correction);
+        accumulator = static_cast<uint8_t>(accumulator + correction);
     }
 
     // A high-digit correction (0x60) means the result carried
@@ -259,37 +259,37 @@ void CPU::opcodeDaa()
         setFlagCarry(true);
     }
 
-    setFlagZero(reg == 0);
+    setFlagZero(accumulator == 0);
     setFlagHalfCarry(false);
-    a.set(static_cast<uint8_t>(reg));
+    registerA.set(static_cast<uint8_t>(accumulator));
 }
 
 // DEC
-void CPU::opcodeDec(ByteRegister &reg)
+void CPU::opcodeDec(ByteRegister &targetRegister)
 {
-    reg.decrement();
+    targetRegister.decrement();
 
-    setFlagZero(reg.getValue() == 0);
+    setFlagZero(targetRegister.getValue() == 0);
     setFlagSubtract(true);
     // Decrementing borrows from bit 4 when the low nibble wraps to 0xF
-    setFlagHalfCarry((reg.getValue() & 0x0F) == 0x0F);
+    setFlagHalfCarry((targetRegister.getValue() & 0x0F) == 0x0F);
 }
 
-void CPU::opcodeDec(RegisterPair &reg)
+void CPU::opcodeDec(RegisterPair &targetRegister)
 {
-    reg.decrement();
+    targetRegister.decrement();
 }
 
-void CPU::opcodeDec(WordRegister &reg)
+void CPU::opcodeDec(WordRegister &targetRegister)
 {
-    reg.decrement();
+    targetRegister.decrement();
 }
 
-void CPU::opcodeDec(Address &&addr)
+void CPU::opcodeDec(Address &&address)
 {
-    uint8_t value = emulator.mmu.read(addr);
+    uint8_t value = emulator.mmu.read(address);
     uint8_t result = static_cast<uint8_t>(value - 1);
-    emulator.mmu.write(addr, result);
+    emulator.mmu.write(address, result);
 
     setFlagZero(result == 0);
     setFlagSubtract(true);
@@ -311,24 +311,24 @@ void CPU::opcodeEi()
 }
 
 // INC
-void CPU::opcodeInc(ByteRegister &reg)
+void CPU::opcodeInc(ByteRegister &targetRegister)
 {
-    reg.increment();
+    targetRegister.increment();
 
-    setFlagZero(reg.getValue() == 0);
+    setFlagZero(targetRegister.getValue() == 0);
     setFlagSubtract(false);
     // Incrementing carries into bit 4 when the low nibble wraps to 0x0
-    setFlagHalfCarry((reg.getValue() & 0x0F) == 0x00);
+    setFlagHalfCarry((targetRegister.getValue() & 0x0F) == 0x00);
 }
 
-void CPU::opcodeInc(RegisterPair &reg)
+void CPU::opcodeInc(RegisterPair &targetRegister)
 {
-    reg.increment();
+    targetRegister.increment();
 }
 
-void CPU::opcodeInc(WordRegister &reg)
+void CPU::opcodeInc(WordRegister &targetRegister)
 {
-    reg.increment();
+    targetRegister.increment();
 }
 
 void CPU::opcodeInc(Address &&address)
@@ -365,7 +365,7 @@ void CPU::opcodeJp(Condition condition)
 
 void CPU::opcodeJp(const Address &address)
 {
-    pc.set(hl.getValue());
+    pc.set(registerHL.getValue());
 }
 
 // JR
@@ -417,37 +417,37 @@ void CPU::opcodeHalt()
 }
 
 // LD
-void CPU::opcodeLd(ByteRegister &reg)
+void CPU::opcodeLd(ByteRegister &targetRegister)
 {
     uint8_t byte = getByteFromPC();
-    reg.set(byte);
+    targetRegister.set(byte);
 }
 
-void CPU::opcodeLd(ByteRegister &reg, const ByteRegister &byteReg)
+void CPU::opcodeLd(ByteRegister &targetRegister, const ByteRegister &sourceRegister)
 {
-    reg.set(byteReg.getValue());
+    targetRegister.set(sourceRegister.getValue());
 }
 
-void CPU::opcodeLd(ByteRegister &reg, const Address &address)
+void CPU::opcodeLd(ByteRegister &targetRegister, const Address &address)
 {
-    reg.set(emulator.mmu.read(address));
+    targetRegister.set(emulator.mmu.read(address));
 }
 
-void CPU::opcodeLd(RegisterPair& reg)
-{
-    uint16_t word = getWordFromPC();
-    reg.set(word);
-}
-
-void CPU::opcodeLd(WordRegister& reg)
+void CPU::opcodeLd(RegisterPair& targetRegister)
 {
     uint16_t word = getWordFromPC();
-    reg.set(word);
+    targetRegister.set(word);
 }
 
-void CPU::opcodeLd(WordRegister &reg, const RegisterPair &regPair)
+void CPU::opcodeLd(WordRegister& targetRegister)
 {
-    reg.set(regPair.getValue());
+    uint16_t word = getWordFromPC();
+    targetRegister.set(word);
+}
+
+void CPU::opcodeLd(WordRegister &targetRegister, const RegisterPair &sourceRegister)
+{
+    targetRegister.set(sourceRegister.getValue());
 }
 
 void CPU::opcodeLd(const Address &address)
@@ -456,28 +456,28 @@ void CPU::opcodeLd(const Address &address)
     emulator.mmu.write(address, byte);
 }
 
-void CPU::opcodeLd(const Address &address, const ByteRegister &byteReg)
+void CPU::opcodeLd(const Address &address, const ByteRegister &sourceRegister)
 {
-    emulator.mmu.write(address, byteReg.getValue());
+    emulator.mmu.write(address, sourceRegister.getValue());
 }
 
-void CPU::opcodeLd(const Address &address, const WordRegister &wordReg)
+void CPU::opcodeLd(const Address &address, const WordRegister &sourceRegister)
 {
-    emulator.mmu.write(address, wordReg.getLowByte());
-    emulator.mmu.write(address + 1, wordReg.getHighByte());
+    emulator.mmu.write(address, sourceRegister.getLowByte());
+    emulator.mmu.write(address + 1, sourceRegister.getHighByte());
 }
 
 // (nn), A
-void CPU::opcodeLdToAddr(const ByteRegister &reg)
+void CPU::opcodeLdToAddr(const ByteRegister &sourceRegister)
 {
     uint16_t address = getWordFromPC();
-    emulator.mmu.write(Address(address), reg.getValue());
+    emulator.mmu.write(Address(address), sourceRegister.getValue());
 }
 
-void CPU::opcodeLdFromAddr(ByteRegister &reg)
+void CPU::opcodeLdFromAddr(ByteRegister &targetRegister)
 {
     uint16_t word = getWordFromPC();
-    reg.set(emulator.mmu.read(word));
+    targetRegister.set(emulator.mmu.read(word));
 }
 
 // LDD
@@ -486,16 +486,16 @@ void CPU::opcodeLdFromAddr(ByteRegister &reg)
 //    reg.set(emu)
 //}
 
-void CPU::opcodeLdd(ByteRegister &reg, const Address &address)
+void CPU::opcodeLdd(ByteRegister &targetRegister, const Address &address)
 {
-    reg.set(emulator.mmu.read(address));
-    hl.decrement();
+    targetRegister.set(emulator.mmu.read(address));
+    registerHL.decrement();
 }
 
-void CPU::opcodeLdd(const Address &address, const ByteRegister &reg)
+void CPU::opcodeLdd(const Address &address, const ByteRegister &sourceRegister)
 {
-    emulator.mmu.write(address, reg.getValue());
-    hl.decrement();
+    emulator.mmu.write(address, sourceRegister.getValue());
+    registerHL.decrement();
 }
 
 // LDH
@@ -507,7 +507,7 @@ void CPU::opcodeLdhIntoA()
     Address address = Address(mmu::IO_ADDRESS_START + offset);
 
     uint8_t value = emulator.mmu.read(address);
-    a.set(value);
+    registerA.set(value);
 }
 
 // (n), A
@@ -516,53 +516,53 @@ void CPU::opcodeLdhIntoData()
     uint8_t offset = getByteFromPC();
     Address address = Address(mmu::IO_ADDRESS_START + offset);
 
-    emulator.mmu.write(address, a.getValue());
+    emulator.mmu.write(address, registerA.getValue());
 }
 
 // (reg), A
 void CPU::opcodeLdhIntoC()
 {
-    uint8_t offset = c.getValue();
+    uint8_t offset = registerC.getValue();
     Address address = Address(mmu::IO_ADDRESS_START + offset);
 
-    emulator.mmu.write(address, a.getValue());
+    emulator.mmu.write(address, registerA.getValue());
 }
 
 // A, (reg)
 void CPU::opcodeLdhCIntoA()
 {
-    Address address = Address(mmu::IO_ADDRESS_START + c.getValue());
-    a.set(emulator.mmu.read(address));
+    Address address = Address(mmu::IO_ADDRESS_START + registerC.getValue());
+    registerA.set(emulator.mmu.read(address));
 }
 
 // LDHL
 void CPU::opcodeLdhl()
 {
-    uint16_t reg = sp.getValue();
+    uint16_t oldSP = sp.getValue();
     int8_t value = getSignedByteFromPC();
-    int32_t result = static_cast<int32_t>(reg + value);
+    int32_t result = static_cast<int32_t>(oldSP + value);
 
     setFlagZero(false);
     setFlagSubtract(false);
     // SP + signed offset sets the flags from the low byte:
     // half carry out of bit 3 and carry out of bit 7
-    setFlagHalfCarry(((reg ^ value ^ (result & 0xFFFF)) & 0x10) == 0x10);
-    setFlagCarry(((reg ^ value ^ (result & 0xFFFF)) & 0x100) == 0x100);
+    setFlagHalfCarry(((oldSP ^ value ^ (result & 0xFFFF)) & 0x10) == 0x10);
+    setFlagCarry(((oldSP ^ value ^ (result & 0xFFFF)) & 0x100) == 0x100);
 
-    hl.set(static_cast<uint16_t>(result));
+    registerHL.set(static_cast<uint16_t>(result));
 }
 
 // LDI
-void CPU::opcodeLdi(ByteRegister &reg, const Address &address)
+void CPU::opcodeLdi(ByteRegister &targetRegister, const Address &address)
 {
-    reg.set(emulator.mmu.read(address));
-    hl.increment();
+    targetRegister.set(emulator.mmu.read(address));
+    registerHL.increment();
 }
 
-void CPU::opcodeLdi(const Address &address, const ByteRegister &reg)
+void CPU::opcodeLdi(const Address &address, const ByteRegister &sourceRegister)
 {
-    emulator.mmu.write(address, reg.getValue());
-    hl.increment();
+    emulator.mmu.write(address, sourceRegister.getValue());
+    registerHL.increment();
 }
 
 // NOP
@@ -575,12 +575,12 @@ void CPU::opcodeNop()
 // OR
 void CPU::opcodeOrImpl(uint8_t value)
 {
-    uint8_t reg = a.getValue();
-    uint8_t result = reg | value;
+    uint8_t accumulator = registerA.getValue();
+    uint8_t result = accumulator | value;
 
-    a.set(result);
+    registerA.set(result);
 
-    setFlagZero(a.getValue() == 0);
+    setFlagZero(registerA.getValue() == 0);
     setFlagSubtract(false);
     setFlagHalfCarry(false);
     setFlagCarry(false);
@@ -591,9 +591,9 @@ void CPU::opcodeOr()
     opcodeOrImpl(getByteFromPC());
 }
 
-void CPU::opcodeOr(const ByteRegister &reg)
+void CPU::opcodeOr(const ByteRegister &operandRegister)
 {
-    opcodeOrImpl(reg.getValue());
+    opcodeOrImpl(operandRegister.getValue());
 }
 
 void CPU::opcodeOr(const Address &address)
@@ -602,22 +602,22 @@ void CPU::opcodeOr(const Address &address)
 }
 
 // POP
-void CPU::opcodePop(RegisterPair &reg)
+void CPU::opcodePop(RegisterPair &targetRegister)
 {
-    stackPop(reg);
+    stackPop(targetRegister);
 }
 
 // PUSH
-void CPU::opcodePush(const RegisterPair &reg)
+void CPU::opcodePush(const RegisterPair &sourceRegister)
 {
-    stackPush(reg);
+    stackPush(sourceRegister);
 }
 
 // RES
-void CPU::opcodeRes(uint8_t bit, ByteRegister &reg)
+void CPU::opcodeRes(uint8_t bit, ByteRegister &targetRegister)
 {
-    uint8_t result = clearBit(reg.getValue(), bit);
-    reg.set(result);
+    uint8_t result = clearBit(targetRegister.getValue(), bit);
+    targetRegister.set(result);
 }
 
 void CPU::opcodeRes(uint8_t bit, Address &&address)
@@ -652,7 +652,7 @@ void CPU::opcodeReti()
 // RL
 uint8_t CPU::opcodeRlImpl(uint8_t value)
 {
-    uint8_t carry = f.getCarryFlagValue();
+    uint8_t carry = registerF.getCarryFlagValue();
     bool willCarry = checkBit(value, 7);
     uint8_t result = static_cast<uint8_t>(value << 1);
 
@@ -666,10 +666,10 @@ uint8_t CPU::opcodeRlImpl(uint8_t value)
     return result;
 }
 
-void CPU::opcodeRl(ByteRegister &reg)
+void CPU::opcodeRl(ByteRegister &targetRegister)
 {
-    uint8_t result = opcodeRlImpl(reg.getValue());
-    reg.set(result);
+    uint8_t result = opcodeRlImpl(targetRegister.getValue());
+    targetRegister.set(result);
 }
 
 void CPU::opcodeRl(Address &&address)
@@ -681,7 +681,7 @@ void CPU::opcodeRl(Address &&address)
 // RLA
 void CPU::opcodeRla()
 {
-    opcodeRl(a);
+    opcodeRl(registerA);
     setFlagZero(false);
 }
 
@@ -700,10 +700,10 @@ uint8_t CPU::opcodeRlcImpl(uint8_t value)
     return result;
 }
 
-void CPU::opcodeRlc(ByteRegister &reg)
+void CPU::opcodeRlc(ByteRegister &targetRegister)
 {
-    uint8_t result = opcodeRlcImpl(reg.getValue());
-    reg.set(result);
+    uint8_t result = opcodeRlcImpl(targetRegister.getValue());
+    targetRegister.set(result);
 }
 
 void CPU::opcodeRlc(Address &&address)
@@ -715,14 +715,14 @@ void CPU::opcodeRlc(Address &&address)
 // RLCA
 void CPU::opcodeRlca()
 {
-    opcodeRlc(a);
+    opcodeRlc(registerA);
     setFlagZero(false);
 }
 
 // RR
 uint8_t CPU::opcodeRrImpl(uint8_t value)
 {
-    uint8_t carry = f.getCarryFlagValue();
+    uint8_t carry = registerF.getCarryFlagValue();
     bool willCarry = checkBit(value, 0);
     uint8_t result = static_cast<uint8_t>(value >> 1);
 
@@ -736,10 +736,10 @@ uint8_t CPU::opcodeRrImpl(uint8_t value)
     return result;
 }
 
-void CPU::opcodeRr(ByteRegister &reg)
+void CPU::opcodeRr(ByteRegister &targetRegister)
 {
-    uint8_t result = opcodeRrImpl(reg.getValue());
-    reg.set(result);
+    uint8_t result = opcodeRrImpl(targetRegister.getValue());
+    targetRegister.set(result);
 }
 
 void CPU::opcodeRr(Address &&address)
@@ -751,7 +751,7 @@ void CPU::opcodeRr(Address &&address)
 // RRA
 void CPU::opcodeRra()
 {
-    opcodeRr(a);
+    opcodeRr(registerA);
     setFlagZero(false);
 }
 
@@ -770,10 +770,10 @@ uint8_t CPU::opcodeRrcImpl(uint8_t value)
     return result;
 }
 
-void CPU::opcodeRrc(ByteRegister &reg)
+void CPU::opcodeRrc(ByteRegister &targetRegister)
 {
-    uint8_t result = opcodeRrcImpl(reg.getValue());
-    reg.set(result);
+    uint8_t result = opcodeRrcImpl(targetRegister.getValue());
+    targetRegister.set(result);
 }
 
 void CPU::opcodeRrc(Address &&address)
@@ -785,7 +785,7 @@ void CPU::opcodeRrc(Address &&address)
 // RRCA
 void CPU::opcodeRrca()
 {
-    opcodeRrc(a);
+    opcodeRrc(registerA);
     setFlagZero(false);
 }
 
@@ -799,19 +799,19 @@ void CPU::opcodeRst(uint8_t offset)
 // SBC
 void CPU::opcodeSbcImpl(const uint8_t value)
 {
-    uint8_t carry = f.getCarryFlagValue();
-    uint8_t reg = a.getValue();
+    uint8_t carry = registerF.getCarryFlagValue();
+    uint8_t accumulator = registerA.getValue();
 
-    int32_t fullResult = reg - value - carry;
+    int32_t fullResult = accumulator - value - carry;
     uint8_t result = static_cast<uint8_t>(fullResult);
 
     setFlagZero(result == 0);
     setFlagSubtract(true);
     // Half carry: the low nibble needs a borrow from bit 4
-    setFlagHalfCarry(((reg & 0xF) - (value & 0xF) - carry) < 0);
+    setFlagHalfCarry(((accumulator & 0xF) - (value & 0xF) - carry) < 0);
     setFlagCarry(fullResult < 0);
 
-    a.set(result);
+    registerA.set(result);
 }
 
 void CPU::opcodeSbc()
@@ -819,9 +819,9 @@ void CPU::opcodeSbc()
     opcodeSbcImpl(getByteFromPC());
 }
 
-void CPU::opcodeSbc(ByteRegister &reg)
+void CPU::opcodeSbc(ByteRegister &operandRegister)
 {
-    opcodeSbcImpl(reg.getValue());
+    opcodeSbcImpl(operandRegister.getValue());
 }
 
 void CPU::opcodeSbc(Address &&address)
@@ -838,10 +838,10 @@ void CPU::opcodeScf()
 }
 
 // SET
-void CPU::opcodeSet(uint8_t bit, ByteRegister &reg)
+void CPU::opcodeSet(uint8_t bit, ByteRegister &targetRegister)
 {
-    uint8_t result = setBit(reg.getValue(), bit);
-    reg.set(result);
+    uint8_t result = setBit(targetRegister.getValue(), bit);
+    targetRegister.set(result);
 }
 
 void CPU::opcodeSet(uint8_t bit, Address &&address)
@@ -865,10 +865,10 @@ uint8_t CPU::opcodeSlaImpl(uint8_t value)
     return result;
 }
 
-void CPU::opcodeSla(ByteRegister &reg)
+void CPU::opcodeSla(ByteRegister &targetRegister)
 {
-    uint8_t result = opcodeSlaImpl(reg.getValue());
-    reg.set(result);
+    uint8_t result = opcodeSlaImpl(targetRegister.getValue());
+    targetRegister.set(result);
 }
 
 void CPU::opcodeSla(Address &&address)
@@ -894,10 +894,10 @@ uint8_t CPU::opcodeSraImpl(uint8_t value)
     return result;
 }
 
-void CPU::opcodeSra(ByteRegister &reg)
+void CPU::opcodeSra(ByteRegister &targetRegister)
 {
-    uint8_t result = opcodeSraImpl(reg.getValue());
-    reg.set(result);
+    uint8_t result = opcodeSraImpl(targetRegister.getValue());
+    targetRegister.set(result);
 }
 
 void CPU::opcodeSra(Address &&address)
@@ -920,10 +920,10 @@ uint8_t CPU::opcodeSrlImpl(uint8_t value)
     return result;
 }
 
-void CPU::opcodeSrl(ByteRegister &reg)
+void CPU::opcodeSrl(ByteRegister &targetRegister)
 {
-    uint8_t result = opcodeSrlImpl(reg.getValue());
-    reg.set(result);
+    uint8_t result = opcodeSrlImpl(targetRegister.getValue());
+    targetRegister.set(result);
 }
 
 void CPU::opcodeSrl(Address &&address)
@@ -949,16 +949,16 @@ void CPU::opcodeStop()
 // SUB
 void CPU::opcodeSubImpl(uint8_t value)
 {
-    uint8_t reg = a.getValue();
-    uint8_t result = static_cast<uint8_t>(reg - value);
+    uint8_t accumulator = registerA.getValue();
+    uint8_t result = static_cast<uint8_t>(accumulator - value);
 
-    a.set(result);
+    registerA.set(result);
 
-    setFlagZero(a.getValue() == 0);
+    setFlagZero(registerA.getValue() == 0);
     setFlagSubtract(true);
     // Half carry: the low nibble needs a borrow from bit 4
-    setFlagHalfCarry(((reg & 0xF) - (value & 0xF)) < 0);
-    setFlagCarry(reg < value);
+    setFlagHalfCarry(((accumulator & 0xF) - (value & 0xF)) < 0);
+    setFlagCarry(accumulator < value);
 }
 
 void CPU::opcodeSub()
@@ -966,9 +966,9 @@ void CPU::opcodeSub()
     opcodeSubImpl(getByteFromPC());
 }
 
-void CPU::opcodeSub(ByteRegister &reg)
+void CPU::opcodeSub(ByteRegister &operandRegister)
 {
-    opcodeSubImpl(reg.getValue());
+    opcodeSubImpl(operandRegister.getValue());
 }
 
 void CPU::opcodeSub(Address &&address)
@@ -991,10 +991,10 @@ uint8_t CPU::opcodeSwapImpl(uint8_t value)
     return result;
 }
 
-void CPU::opcodeSwap(ByteRegister &reg)
+void CPU::opcodeSwap(ByteRegister &targetRegister)
 {
-    uint8_t result = opcodeSwapImpl(reg.getValue());
-    reg.set(result);
+    uint8_t result = opcodeSwapImpl(targetRegister.getValue());
+    targetRegister.set(result);
 }
 
 void CPU::opcodeSwap(Address &&address)
@@ -1006,15 +1006,15 @@ void CPU::opcodeSwap(Address &&address)
 // XOR
 void CPU::opcodeXorImpl(uint8_t value)
 {
-    uint8_t reg = a.getValue();
-    uint8_t result = reg ^ value;
+    uint8_t accumulator = registerA.getValue();
+    uint8_t result = accumulator ^ value;
 
     setFlagZero(result == 0);
     setFlagSubtract(false);
     setFlagHalfCarry(false);
     setFlagCarry(false);
 
-    a.set(result);
+    registerA.set(result);
 }
 
 void CPU::opcodeXor()
@@ -1022,9 +1022,9 @@ void CPU::opcodeXor()
     opcodeXorImpl(getByteFromPC());
 }
 
-void CPU::opcodeXor(const ByteRegister &reg)
+void CPU::opcodeXor(const ByteRegister &operandRegister)
 {
-    opcodeXorImpl(reg.getValue());
+    opcodeXorImpl(operandRegister.getValue());
 }
 
 void CPU::opcodeXor(const Address &address)

@@ -41,7 +41,7 @@ void APU::disableIfDacOff(NoiseChannel &channel, uint8_t envelopeReg)
     if ((envelopeReg & apu::DAC_ENABLE_MASK) == 0) channel.enabled = false;
 }
 
-void APU::triggerSquare(SquareChannel &channel, bool hasSweep, uint8_t sweepReg)
+void APU::triggerSquare(SquareChannel &channel, bool hasSweep, uint8_t sweepRegister)
 {
     const uint16_t envelopeRegister = &channel == &square1 ? io::CHANNEL1_ENVELOPE_REGISTER : io::CHANNEL2_ENVELOPE_REGISTER;
     if (channel.length == 0) channel.length = apu::SQUARE_NOISE_MAX_LENGTH;
@@ -59,14 +59,14 @@ void APU::triggerSquare(SquareChannel &channel, bool hasSweep, uint8_t sweepReg)
 
     if (hasSweep)
     {
-        const uint8_t shift = sweepReg & apu::SWEEP_SHIFT_MASK;
-        const bool negate = checkBit(sweepReg, apu::SWEEP_NEGATE_BIT);
+        const uint8_t shift = sweepRegister & apu::SWEEP_SHIFT_MASK;
+        const bool negate = checkBit(sweepRegister, apu::SWEEP_NEGATE_BIT);
 
         sweepShadowFrequency = channel.frequency;
-        sweepTimer = (sweepReg >> apu::SWEEP_PERIOD_SHIFT) & apu::SWEEP_PERIOD_MASK;
+        sweepTimer = (sweepRegister >> apu::SWEEP_PERIOD_SHIFT) & apu::SWEEP_PERIOD_MASK;
 
         if (sweepTimer == 0) sweepTimer = apu::ZERO_PERIOD_VALUE;
-        sweepEnabled = ((sweepReg & apu::SWEEP_PERIOD_BITS_MASK) != 0) || (shift != 0);
+        sweepEnabled = ((sweepRegister & apu::SWEEP_PERIOD_BITS_MASK) != 0) || (shift != 0);
         sweepNegateUsed = false;
         if (shift != 0)
         {
@@ -105,32 +105,34 @@ void APU::triggerNoise()
 
 void APU::clockLength()
 {
-    auto clockSquare = [](SquareChannel &channel)
-    {
-        if (channel.lengthEnabled && channel.length > 0 && --channel.length == 0)
-            channel.enabled = false;
-    };
-    clockSquare(square1);
-    clockSquare(square2);
+    clockSquareLength(square1);
+    clockSquareLength(square2);
     if (wave.lengthEnabled && wave.length > 0 && --wave.length == 0) wave.enabled = false;
     if (noise.lengthEnabled && noise.length > 0 && --noise.length == 0) noise.enabled = false;
 }
 
+void APU::clockSquareLength(SquareChannel &channel)
+{
+    if (channel.lengthEnabled && channel.length > 0 && --channel.length == 0)
+        channel.enabled = false;
+}
+
+void APU::clockSquareEnvelope(SquareChannel &channel)
+{
+    if (channel.envelopePeriod == 0) return;
+    if (channel.envelopeTimer > 0) channel.envelopeTimer--;
+    if (channel.envelopeTimer == 0)
+    {
+        channel.envelopeTimer = channel.envelopePeriod;
+        if (channel.envelopeIncrease && channel.volume < apu::MAX_VOLUME) channel.volume++;
+        else if (!channel.envelopeIncrease && channel.volume > 0) channel.volume--;
+    }
+}
+
 void APU::clockEnvelopes()
 {
-    auto clockSquare = [](SquareChannel &channel)
-    {
-        if (channel.envelopePeriod == 0) return;
-        if (channel.envelopeTimer > 0) channel.envelopeTimer--;
-        if (channel.envelopeTimer == 0)
-        {
-            channel.envelopeTimer = channel.envelopePeriod;
-            if (channel.envelopeIncrease && channel.volume < apu::MAX_VOLUME) channel.volume++;
-            else if (!channel.envelopeIncrease && channel.volume > 0) channel.volume--;
-        }
-    };
-    clockSquare(square1);
-    clockSquare(square2);
+    clockSquareEnvelope(square1);
+    clockSquareEnvelope(square2);
 
     if (noise.envelopePeriod == 0) return;
     if (noise.envelopeTimer > 0) noise.envelopeTimer--;
@@ -187,20 +189,21 @@ void APU::clockFrameSequencer()
     frameSequencerStep = (frameSequencerStep + 1) & apu::FRAME_SEQUENCER_STEP_MASK;
 }
 
+void APU::clockSquareOscillator(SquareChannel &channel)
+{
+    if (!channel.enabled) return;
+    if (channel.timer > 0) channel.timer--;
+    if (channel.timer == 0)
+    {
+        channel.timer = squarePeriod(channel);
+        channel.dutyPosition = (channel.dutyPosition + 1) & apu::DUTY_STEP_MASK;
+    }
+}
+
 void APU::clockOscillators()
 {
-    auto clockSquare = [this](SquareChannel &channel)
-    {
-        if (!channel.enabled) return;
-        if (channel.timer > 0) channel.timer--;
-        if (channel.timer == 0)
-        {
-            channel.timer = squarePeriod(channel);
-            channel.dutyPosition = (channel.dutyPosition + 1) & apu::DUTY_STEP_MASK;
-        }
-    };
-    clockSquare(square1);
-    clockSquare(square2);
+    clockSquareOscillator(square1);
+    clockSquareOscillator(square2);
 
     if (wave.enabled)
     {
@@ -228,10 +231,10 @@ void APU::clockOscillators()
     }
 }
 
-int APU::squareOutput(const SquareChannel &channel, uint8_t dutyReg) const
+int APU::squareOutput(const SquareChannel &channel, uint8_t dutyRegister) const
 {
     if (!channel.enabled) return 0;
-    const uint8_t duty = (dutyReg >> apu::DUTY_SHIFT) & apu::DUTY_MASK;
+    const uint8_t duty = (dutyRegister >> apu::DUTY_SHIFT) & apu::DUTY_MASK;
     const int bit = (apu::DUTY_PATTERNS[duty] >> channel.dutyPosition) & 1;
     return bit ? channel.volume : 0;
 }

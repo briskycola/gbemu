@@ -11,10 +11,10 @@ void Input::buttonReleased(GBButton button)
     setButton(button, false);
 }
 
-void Input::write(uint8_t set)
+void Input::write(uint8_t joypadValue)
 {
-    directionSwitch = !checkBit(set, input::JOYPAD_SELECT_DIRECTION_BIT);
-    buttonSwitch = !checkBit(set, input::JOYPAD_SELECT_BUTTONS_BIT);
+    directionSwitch = !checkBit(joypadValue, input::JOYPAD_SELECT_DIRECTION_BIT);
+    buttonSwitch = !checkBit(joypadValue, input::JOYPAD_SELECT_BUTTONS_BIT);
 }
 
 uint8_t Input::getInput() const
@@ -33,8 +33,8 @@ uint8_t Input::getInput() const
 
     if (buttonSwitch)
     {
-        actionButtons = setBitTo(actionButtons, input::JOYPAD_RIGHT_OR_A_BIT, !a);
-        actionButtons = setBitTo(actionButtons, input::JOYPAD_LEFT_OR_B_BIT, !b);
+        actionButtons = setBitTo(actionButtons, input::JOYPAD_RIGHT_OR_A_BIT, !buttonA);
+        actionButtons = setBitTo(actionButtons, input::JOYPAD_LEFT_OR_B_BIT, !buttonB);
         actionButtons = setBitTo(actionButtons, input::JOYPAD_UP_OR_SELECT_BIT, !select);
         actionButtons = setBitTo(actionButtons, input::JOYPAD_DOWN_OR_START_BIT, !start);
     }
@@ -48,14 +48,14 @@ uint8_t Input::getInput() const
     return buttons | input::JOYPAD_UNUSED_BITS;
 }
 
-void Input::setButton(GBButton button, bool set)
+void Input::setButton(GBButton button, bool pressed)
 {
-    if (button == GBButton::Up) { up = set; }
-    if (button == GBButton::Down) { down = set; }
-    if (button == GBButton::Left) { left = set; }
-    if (button == GBButton::Right) { right = set; }
-    if (button == GBButton::A) { a = set; }
-    if (button == GBButton::B) { b = set; }
-    if (button == GBButton::Select) { select = set; }
-    if (button == GBButton::Start) { start = set; }
+    if (button == GBButton::Up) { up = pressed; }
+    if (button == GBButton::Down) { down = pressed; }
+    if (button == GBButton::Left) { left = pressed; }
+    if (button == GBButton::Right) { right = pressed; }
+    if (button == GBButton::A) { buttonA = pressed; }
+    if (button == GBButton::B) { buttonB = pressed; }
+    if (button == GBButton::Select) { select = pressed; }
+    if (button == GBButton::Start) { start = pressed; }
 }
