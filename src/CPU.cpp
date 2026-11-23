@@ -13,22 +13,6 @@ CPU::CPU(Emulator &emulator) :
     registerHL(registerH, registerL)
 {}
 
-void CPU::initializeCGBPostBoot()
-{
-    // Values left by the CGB boot ROM when it hands control to a native
-    // color cartridge at $0100. A = 0x11 is how games detect a CGB.
-    registerAF.set(0x1180);
-    registerBC.set(0x0000);
-    registerDE.set(0xFF56);
-    registerHL.set(0x000D);
-    sp.set(0xFFFE);                  // Top of high RAM
-    pc.set(cartridge::ENTRY_POINT_START_ADDRESS);  // Cartridge entry point
-    isInterruptEnabled = false;
-    isHalted = false;
-    haltBug = false;
-    imeEnableDelay = 0;
-}
-
 Cycles CPU::executeOpcode(uint8_t opcode, uint16_t opcodePC)
 {
     uint8_t cbOpcode;

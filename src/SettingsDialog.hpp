@@ -1,0 +1,69 @@
+#pragma once
+
+#include "Settings.hpp"
+#include <QDialog>
+
+class QComboBox;
+class QGridLayout;
+class QLineEdit;
+class QListWidget;
+class QStackedWidget;
+
+// The Settings window: a list of categories on the left, the selected
+// category's page on the right, and OK / Cancel / Apply at the bottom.
+// Applies the settings the dialog was given, for OK and Apply
+class SettingsApplier
+{
+    public:
+        virtual ~SettingsApplier() = default;
+        // Returns whether they could be applied (saved)
+        virtual bool applySettings(const Settings &newSettings) = 0;
+};
+
+class SettingsDialog final : public QDialog
+{
+    public:
+        enum class Page
+        {
+            BIOS,
+            GameBoy,
+        };
+
+        // OK and Apply give the edited settings to applier
+        SettingsDialog(const Settings &settings, SettingsApplier &applier, QWidget *parent = nullptr);
+
+        void showPage(Page page);
+
+    private:
+        SettingsApplier &applier;
+        QListWidget *categories;
+        QStackedWidget *pages;
+        QLineEdit *gameBoyBootROMEdit;
+        QLineEdit *gameBoyColorBootROMEdit;
+        QComboBox *hardwareModelBox;
+
+        QWidget* createBIOSPage(const Settings &settings);
+        // Adds a boot ROM's row to the BIOS page: label, path, Browse button.
+        // Returns the path's edit box.
+        QLineEdit *addBootROMRow(QGridLayout *grid, int row, const QString &label, const QString &path,
+                                 void (SettingsDialog::*browse)());
+        QWidget* createGameBoyPage(const Settings &settings);
+        void browseForBootROM(QLineEdit *pathEdit, bool gameBoyColor);
+
+        // An empty path is fine (gbemu asks for it when a game needs it), but
+        // a chosen file has to exist and be a BIOS of the right size.
+        // Explains what is wrong, if anything. Returns whether it is usable.
+        bool checkBootROM(const QString &path, const QString &name, size_t expectedSize);
+
+        // The settings as currently shown in the window
+        Settings editedSettings() const;
+
+        // Checks the chosen boot ROMs and applies the settings.
+        // Returns false, after explaining why, if they are not valid.
+        bool applyChanges();
+        // OK: applies the settings, and closes if that worked
+        void applyAndClose();
+        // The Browse buttons on the BIOS page
+        void browseForGameBoyBootROM();
+        void browseForGameBoyColorBootROM();
+};

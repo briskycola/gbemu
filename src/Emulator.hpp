@@ -11,6 +11,15 @@
 #include "SGB.hpp"
 #include <memory>
 
+// Which console to emulate. Automatic runs Game Boy Color games as a Game Boy
+// Color and everything else as a Game Boy; GameBoy always emulates the
+// original Game Boy (DMG), even for games that support the Game Boy Color.
+enum class HardwareModel
+{
+    Automatic,
+    GameBoy,
+};
+
 // Is given each frame as the PPU finishes it, at the start of VBlank
 class VBlankListener
 {
@@ -70,8 +79,16 @@ class Emulator
         // The PPU finished a frame: passes it on to the listener
         void frameFinished(const FrameBuffer &frame);
     public:
-        Emulator(const std::vector<uint8_t> &cartridgeData, const std::vector<uint8_t> &saveData = {},
-                 const std::vector<uint8_t> &cgbBootROM = {});
+        // Runs the given boot ROM first: the Game Boy Color one (2304 bytes) when
+        // usesCGBBootROM() is true for this ROM and model, otherwise the Game Boy
+        // one (256 bytes). Throws if the boot ROM is missing or the wrong size.
+        Emulator(const std::vector<uint8_t> &cartridgeData, const std::vector<uint8_t> &saveData,
+                 const std::vector<uint8_t> &bootROM, HardwareModel model);
+
+        // Whether a ROM runs in Game Boy Color mode, and so needs the
+        // Game Boy Color boot ROM, on the given model
+        static bool usesCGBBootROM(const std::vector<uint8_t> &cartridgeData, HardwareModel model);
+
         const std::vector<uint8_t>& getCartridgeRAM();
         std::vector<int16_t> takeAudioSamples();
         void runFrame(VBlankListener &listener);

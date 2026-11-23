@@ -4,6 +4,8 @@
 #include "Common.hpp"
 #include "Emulator.hpp"
 #include "PPU.hpp"
+#include "Settings.hpp"
+#include "SettingsDialog.hpp"
 #include <QAudio>
 #include <QByteArray>
 #include <QElapsedTimer>
@@ -31,7 +33,7 @@ namespace mainwindow
 }
 
 // The application window: menus, ROM loading, frame timing and audio output.
-class MainWindow final : public QMainWindow, private VBlankListener
+class MainWindow final : public QMainWindow, private VBlankListener, private SettingsApplier
 {
     private:
         ScreenWidget *screen;
@@ -43,7 +45,8 @@ class MainWindow final : public QMainWindow, private VBlankListener
         bool audioStarted = false;
         std::unique_ptr<Emulator> emulator;
         std::string currentROMPath;
-        std::vector<uint8_t> cgbBootROM;
+        Settings settings;
+        bool offerRestartOnApply = true;
         QElapsedTimer frameClock;
         qint64 nextFrameDeadline = 0;
         std::vector<int16_t> pendingAudio;
@@ -64,9 +67,16 @@ class MainWindow final : public QMainWindow, private VBlankListener
         void audioStateChanged(QAudio::State state);
         // The audio outputs changed: follows the new default
         void audioDevicesChanged();
+        void openBIOSSettings();
+
+        // Opens the Settings window on the given page
+        void openSettings(SettingsDialog::Page page);
+        // Saves new settings; returns whether that worked
+        bool applySettings(const Settings &newSettings) override;
+        void offerRestart();
 
     public:
-        explicit MainWindow(std::vector<uint8_t> bootROM, QWidget *parent = nullptr);
+        explicit MainWindow(QWidget *parent = nullptr);
         ~MainWindow() override;
 
         void loadInitialROM(const QString &filename);
