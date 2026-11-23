@@ -185,17 +185,19 @@ class PPU
         // VBlank line counter inside the VBlank period (0-9)
         int32_t vblankLine = 0;
 
-        // Orders objects from the highest X to the lowest, as they are drawn:
-        // higher X is lower priority, so it is drawn first
-        class ObjectXDescending
+        // Orders objects as they are drawn, lowest priority first: by X and
+        // then OAM index, both descending
+        class ObjectDrawOrder
         {
             private:
                 const PPU &ppu;
             public:
-                explicit ObjectXDescending(const PPU &ppu) : ppu(ppu) {}
+                explicit ObjectDrawOrder(const PPU &ppu) : ppu(ppu) {}
                 bool operator()(uint8_t firstIndex, uint8_t secondIndex) const
                 {
-                    return ppu.objectX(firstIndex) > ppu.objectX(secondIndex);
+                    const uint8_t firstX = ppu.objectX(firstIndex);
+                    const uint8_t secondX = ppu.objectX(secondIndex);
+                    return firstX != secondX ? firstX > secondX : firstIndex > secondIndex;
                 }
         };
 
