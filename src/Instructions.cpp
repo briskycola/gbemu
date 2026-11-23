@@ -277,11 +277,13 @@ void CPU::opcodeDec(ByteRegister &targetRegister)
 
 void CPU::opcodeDec(RegisterPair &targetRegister)
 {
+    iduCycle(targetRegister.getValue());
     targetRegister.decrement();
 }
 
 void CPU::opcodeDec(WordRegister &targetRegister)
 {
+    iduCycle(targetRegister.getValue());
     targetRegister.decrement();
 }
 
@@ -323,11 +325,13 @@ void CPU::opcodeInc(ByteRegister &targetRegister)
 
 void CPU::opcodeInc(RegisterPair &targetRegister)
 {
+    iduCycle(targetRegister.getValue());
     targetRegister.increment();
 }
 
 void CPU::opcodeInc(WordRegister &targetRegister)
 {
+    iduCycle(targetRegister.getValue());
     targetRegister.increment();
 }
 
@@ -500,7 +504,7 @@ void CPU::opcodeLdFromAddr(ByteRegister &targetRegister)
 
 void CPU::opcodeLdd(ByteRegister &targetRegister, const Address &address)
 {
-    targetRegister.set(busRead(address));
+    targetRegister.set(busRead(address, OAMCorruption::ReadIncrease));
     registerHL.decrement();
 }
 
@@ -567,7 +571,7 @@ void CPU::opcodeLdhl()
 // LDI
 void CPU::opcodeLdi(ByteRegister &targetRegister, const Address &address)
 {
-    targetRegister.set(busRead(address));
+    targetRegister.set(busRead(address, OAMCorruption::ReadIncrease));
     registerHL.increment();
 }
 
