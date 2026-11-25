@@ -40,6 +40,7 @@ class SettingsDialog final : public QDialog
         QStackedWidget *pages;
         QLineEdit *gameBoyBootROMEdit;
         QLineEdit *gameBoyColorBootROMEdit;
+        QLineEdit *superGameBoyBootROMEdit;
         QComboBox *hardwareModelBox;
 
         QWidget* createBIOSPage(const Settings &settings);
@@ -48,7 +49,7 @@ class SettingsDialog final : public QDialog
         QLineEdit *addBootROMRow(QGridLayout *grid, int row, const QString &label, const QString &path,
                                  void (SettingsDialog::*browse)());
         QWidget* createGameBoyPage(const Settings &settings);
-        void browseForBootROM(QLineEdit *pathEdit, bool gameBoyColor);
+        void browseForBootROM(QLineEdit *pathEdit, Console console);
 
         // An empty path is fine (gbemu asks for it when a game needs it), but
         // a chosen file has to exist and be a BIOS of the right size.
@@ -66,4 +67,5 @@ class SettingsDialog final : public QDialog
         // The Browse buttons on the BIOS page
         void browseForGameBoyBootROM();
         void browseForGameBoyColorBootROM();
+        void browseForSuperGameBoyBootROM();
 };

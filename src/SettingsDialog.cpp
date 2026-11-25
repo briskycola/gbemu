@@ -70,14 +70,17 @@ QWidget* SettingsDialog::createBIOSPage(const Settings &settings)
                                        &SettingsDialog::browseForGameBoyBootROM);
     gameBoyColorBootROMEdit = addBootROMRow(grid, 1, tr("GBC BIOS file:"), settings.gameBoyColorBootROM,
                                             &SettingsDialog::browseForGameBoyColorBootROM);
+    superGameBoyBootROMEdit = addBootROMRow(grid, 2, tr("SGB BIOS file:"), settings.superGameBoyBootROM,
+                                            &SettingsDialog::browseForSuperGameBoyBootROM);
 
     QLabel *note = new QLabel(tr("gbemu does not include any BIOS. Every game starts by running the "
                                  "BIOS of the console it is emulated on, so choose your own dumps: "
-                                 "a %1-byte Game Boy BIOS and a %2-byte Game Boy Color BIOS.")
+                                 "a %1-byte Game Boy BIOS, a %2-byte Game Boy Color BIOS and a "
+                                 "%1-byte Super Game Boy BIOS.")
                                   .arg(mmu::DMG_BOOT_ROM_SIZE).arg(mmu::CGB_BOOT_ROM_SIZE));
     note->setWordWrap(true);
-    grid->addWidget(note, 2, 1, 1, 2);
-    grid->setRowStretch(3, 1);
+    grid->addWidget(note, 3, 1, 1, 2);
+    grid->setRowStretch(4, 1);
     return page;
 }
 
@@ -96,12 +99,17 @@ QLineEdit *SettingsDialog::addBootROMRow(QGridLayout *grid, int row, const QStri
 
 void SettingsDialog::browseForGameBoyBootROM()
 {
-    browseForBootROM(gameBoyBootROMEdit, false);
+    browseForBootROM(gameBoyBootROMEdit, Console::GameBoy);
 }
 
 void SettingsDialog::browseForGameBoyColorBootROM()
 {
-    browseForBootROM(gameBoyColorBootROMEdit, true);
+    browseForBootROM(gameBoyColorBootROMEdit, Console::GameBoyColor);
+}
+
+void SettingsDialog::browseForSuperGameBoyBootROM()
+{
+    browseForBootROM(superGameBoyBootROMEdit, Console::SuperGameBoy);
 }
 
 QWidget* SettingsDialog::createGameBoyPage(const Settings &settings)
@@ -111,9 +119,10 @@ QWidget* SettingsDialog::createGameBoyPage(const Settings &settings)
 
     // Item order matches HardwareModel
     hardwareModelBox = new QComboBox;
-    hardwareModelBox->addItem(tr("Automatic (Game Boy Color for color games)"));
+    hardwareModelBox->addItem(tr("Automatic (Game Boy Color for color games, Super Game Boy for SGB games)"));
     hardwareModelBox->addItem(tr("Game Boy (DMG) for every game"));
     hardwareModelBox->addItem(tr("Game Boy Color for every game (Game Boy games in compatibility mode)"));
+    hardwareModelBox->addItem(tr("Super Game Boy for every Game Boy game"));
     hardwareModelBox->setCurrentIndex(static_cast<int>(settings.hardwareModel));
     form->addRow(tr("Hardware:"), hardwareModelBox);
 
@@ -124,11 +133,11 @@ QWidget* SettingsDialog::createGameBoyPage(const Settings &settings)
     return page;
 }
 
-void SettingsDialog::browseForBootROM(QLineEdit *pathEdit, bool gameBoyColor)
+void SettingsDialog::browseForBootROM(QLineEdit *pathEdit, Console console)
 {
     const QString current = pathEdit->text().trimmed();
     const QString filename = QFileDialog::getOpenFileName(
-        this, gameBoyColor ? tr("Choose the Game Boy Color BIOS") : tr("Choose the Game Boy BIOS"),
+        this, tr("Choose the %1 BIOS").arg(Settings::consoleName(console)),
         current.isEmpty() ? QDir::currentPath() : QFileInfo(current).absolutePath(),
         tr("BIOS files (*.bin *.rom *.gb *.gbc);;All files (*)"));
     if (!filename.isEmpty()) pathEdit->setText(QDir::toNativeSeparators(filename));
@@ -139,6 +148,7 @@ Settings SettingsDialog::editedSettings() const
     Settings dialogSettings;
     dialogSettings.gameBoyBootROM = QDir::fromNativeSeparators(gameBoyBootROMEdit->text().trimmed());
     dialogSettings.gameBoyColorBootROM = QDir::fromNativeSeparators(gameBoyColorBootROMEdit->text().trimmed());
+    dialogSettings.superGameBoyBootROM = QDir::fromNativeSeparators(superGameBoyBootROMEdit->text().trimmed());
     dialogSettings.hardwareModel = static_cast<HardwareModel>(hardwareModelBox->currentIndex());
     return dialogSettings;
 }
@@ -165,6 +175,7 @@ bool SettingsDialog::applyChanges()
 
     if (!checkBootROM(dialogSettings.gameBoyBootROM, tr("Game Boy"), mmu::DMG_BOOT_ROM_SIZE)) return false;
     if (!checkBootROM(dialogSettings.gameBoyColorBootROM, tr("Game Boy Color"), mmu::CGB_BOOT_ROM_SIZE)) return false;
+    if (!checkBootROM(dialogSettings.superGameBoyBootROM, tr("Super Game Boy"), mmu::DMG_BOOT_ROM_SIZE)) return false;
 
     return applier.applySettings(dialogSettings);
 }
