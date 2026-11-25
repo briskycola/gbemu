@@ -1176,5 +1176,7 @@ Color PPU::getRealColor(uint8_t pixelValue)
 
 void PPU::draw()
 {
+    // The Super Game Boy reads VRAM transfers from the picture
+    if (emulator.sgbMode) emulator.sgb.frameFinished(buffer);
     emulator.frameFinished(buffer);
 }
