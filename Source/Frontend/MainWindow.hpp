@@ -40,6 +40,7 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
     private:
         ScreenWidget *screen;
         QAction *fullScreenAction;
+        QAction *pauseAction;
         QTimer *timer;
         std::unique_ptr<QAudioSink> audioSink;
         QMediaDevices *mediaDevices = nullptr;
@@ -63,6 +64,7 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
         void applyVolume();
         void setUpAudioOutput();
         void showError(const QString &message);
+        void updateWindowTitle();
         void closeROM();
         bool openROM(const QString &filename);
         void openROMDialog();
@@ -72,8 +74,11 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
         void audioStateChanged(QAudio::State state);
         // The audio outputs changed: follows the chosen one, or the default
         void audioDevicesChanged();
-        void openBIOSSettings();
+        void openEmulationSettings();
         void resizeToSettingsScale();
+        // Like switching the console off and on: the save is kept and the
+        // BIOS runs again. Returns whether it did.
+        bool resetGame();
 
         // Opens the Settings window on the given page
         void openSettings(SettingsDialog::Page page);
