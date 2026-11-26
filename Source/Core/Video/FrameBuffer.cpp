@@ -1,35 +1,40 @@
 #include "Core/Video/FrameBuffer.hpp"
+#include <algorithm>
+
+constexpr uint32_t RGB_MASK = 0xFFFFFF; // Drops any alpha bits
 
 FrameBuffer::FrameBuffer(uint32_t width, uint32_t height) :
     width(width),
     height(height),
-    buffer(width * height, Color::White),
-    rgbBuffer(width * height, shadeToRGB(Color::White))
+    shades(width * height, Shade::White),
+    colors(width * height, shadeToRGB(Shade::White))
 {}
 
-void FrameBuffer::setPixel(uint32_t pixelX, uint32_t pixelY, Color color)
+void FrameBuffer::setPixel(uint32_t pixelX, uint32_t pixelY, Shade shade)
 {
-    if (pixelX >= width || pixelY >= height) return;
-    //buffer.at(pixelIndex(x, y)) = color;
-    buffer[pixelIndex(pixelX, pixelY)] = color;
-    rgbBuffer[pixelIndex(pixelX, pixelY)] = shadeToRGB(color);
+    setPixel(pixelX, pixelY, shade, shadeToRGB(shade));
 }
 
-void FrameBuffer::setPixelRGB(uint32_t pixelX, uint32_t pixelY, uint32_t rgb, uint8_t shade)
+void FrameBuffer::setPixel(uint32_t pixelX, uint32_t pixelY, Shade shade, uint32_t rgb)
 {
     if (pixelX >= width || pixelY >= height) return;
-    buffer[pixelIndex(pixelX, pixelY)] = static_cast<Color>(shade & 3); // Keep the 2-bit shade for sprite priority
-    rgbBuffer[pixelIndex(pixelX, pixelY)] = rgb & 0xFFFFFF; // Drop any alpha bits
+    shades[pixelIndex(pixelX, pixelY)] = shade;
+    colors[pixelIndex(pixelX, pixelY)] = rgb & RGB_MASK;
 }
 
-Color FrameBuffer::getPixel(uint32_t x, uint32_t y) const
+void FrameBuffer::setPixelRGB(uint32_t pixelX, uint32_t pixelY, uint32_t rgb)
 {
-    return buffer.at(pixelIndex(x, y));
+    setPixel(pixelX, pixelY, Shade::White, rgb);
+}
+
+Shade FrameBuffer::getShade(uint32_t pixelX, uint32_t pixelY) const
+{
+    return shades.at(pixelIndex(pixelX, pixelY));
 }
 
 uint32_t FrameBuffer::getPixelRGB(uint32_t pixelX, uint32_t pixelY) const
 {
-    return rgbBuffer.at(pixelIndex(pixelX, pixelY));
+    return colors.at(pixelIndex(pixelX, pixelY));
 }
 
 uint32_t FrameBuffer::pixelIndex(uint32_t pixelX, uint32_t pixelY) const
@@ -39,10 +44,6 @@ uint32_t FrameBuffer::pixelIndex(uint32_t pixelX, uint32_t pixelY) const
 
 void FrameBuffer::reset()
 {
-    for (uint32_t i = 0; i < width * height; i++)
-    {
-        //buffer.at(i) = Color::White;
-        buffer[i] = Color::White;
-        rgbBuffer[i] = shadeToRGB(Color::White);
-    }
+    std::fill(shades.begin(), shades.end(), Shade::White);
+    std::fill(colors.begin(), colors.end(), shadeToRGB(Shade::White));
 }
