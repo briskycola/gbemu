@@ -2,7 +2,9 @@
 
 #include "Frontend/Settings.hpp"
 #include <QDialog>
+#include <array>
 
+class KeyBindingButton;
 class QCheckBox;
 class QComboBox;
 class QGridLayout;
@@ -32,6 +34,7 @@ class SettingsDialog final : public QDialog
             GameBoy,
             Video,
             Audio,
+            Input,
         };
 
         // OK and Apply give the edited settings to applier
@@ -55,6 +58,7 @@ class SettingsDialog final : public QDialog
         QSlider *volumeSlider;
         QLabel *volumeLabel;
         QCheckBox *mutedBox;
+        std::array<KeyBindingButton *, input::BUTTON_COUNT> buttonKeyButtons{};
 
         QWidget* createBIOSPage(const Settings &settings);
         // Adds a boot ROM's row to the BIOS page: label, path, Browse button.
@@ -64,6 +68,14 @@ class SettingsDialog final : public QDialog
         QWidget* createGameBoyPage(const Settings &settings);
         QWidget* createVideoPage(const Settings &settings);
         QWidget* createAudioPage(const Settings &settings);
+        QWidget* createInputPage(const Settings &settings);
+
+        // The Game Boy buttons' names, in the order of GBButton
+        static std::array<QString, input::BUTTON_COUNT> buttonNames();
+
+        // Explains which buttons share a key, if any. Returns whether every
+        // button has a key of its own.
+        bool checkButtonKeys(const Settings &dialogSettings);
 
         // Lists "System default" and every connected output, selecting the
         // device with the given ID. A chosen device that is unplugged stays
@@ -94,4 +106,5 @@ class SettingsDialog final : public QDialog
         void showVolume(int volume);
         // The audio outputs changed: lists them again, keeping the choice
         void audioDevicesChanged();
+        void restoreDefaultKeys();
 };

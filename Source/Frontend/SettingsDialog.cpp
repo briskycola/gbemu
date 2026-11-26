@@ -1,5 +1,6 @@
 #include "Frontend/SettingsDialog.hpp"
 #include "Core/Memory/MMU.hpp"
+#include "Frontend/KeyBindingButton.hpp"
 #include <QAudioDevice>
 #include <QCheckBox>
 #include <QComboBox>
@@ -42,6 +43,7 @@ SettingsDialog::SettingsDialog(const Settings &settings, SettingsApplier &applie
     categories->addItem(tr("Game Boy"));
     categories->addItem(tr("Video"));
     categories->addItem(tr("Audio"));
+    categories->addItem(tr("Input"));
     categories->setFixedWidth(settings_dialog::CATEGORY_LIST_WIDTH);
 
     pages = new QStackedWidget(this);
@@ -49,6 +51,7 @@ SettingsDialog::SettingsDialog(const Settings &settings, SettingsApplier &applie
     pages->addWidget(createGameBoyPage(settings));
     pages->addWidget(createVideoPage(settings));
     pages->addWidget(createAudioPage(settings));
+    pages->addWidget(createInputPage(settings));
     connect(categories, &QListWidget::currentRowChanged, pages, &QStackedWidget::setCurrentIndex);
     categories->setCurrentRow(0);
 
@@ -224,6 +227,77 @@ QWidget* SettingsDialog::createAudioPage(const Settings &settings)
     return page;
 }
 
+QWidget* SettingsDialog::createInputPage(const Settings &settings)
+{
+    QWidget *page = new QWidget(this);
+    QGridLayout *grid = new QGridLayout(page);
+
+    // One row per Game Boy button
+    const std::array<QString, input::BUTTON_COUNT> names = buttonNames();
+    for (size_t button = 0; button < input::BUTTON_COUNT; button++)
+    {
+        buttonKeyButtons[button] = new KeyBindingButton(settings.buttonKeys[button]);
+        const int row = static_cast<int>(button);
+        grid->addWidget(new QLabel(names[button] + ':'), row, 0);
+        grid->addWidget(buttonKeyButtons[button], row, 1);
+    }
+
+    QPushButton *defaults = new QPushButton(tr("Restore Defaults"));
+    connect(defaults, &QPushButton::clicked, this, &SettingsDialog::restoreDefaultKeys);
+    const int last = static_cast<int>(input::BUTTON_COUNT);
+    grid->addWidget(defaults, last, 1, Qt::AlignLeft);
+
+    QLabel *note = new QLabel(tr("Click a button, then press the key to use for it. Escape cancels."));
+    note->setWordWrap(true);
+    grid->addWidget(note, last + 1, 0, 1, 3);
+    grid->setColumnStretch(2, 1);
+    grid->setRowStretch(last + 2, 1);
+    return page;
+}
+
+std::array<QString, input::BUTTON_COUNT> SettingsDialog::buttonNames()
+{
+    return {tr("Up"), tr("Down"), tr("Left"), tr("Right"), tr("A"), tr("B"), tr("Select"), tr("Start")};
+}
+
+bool SettingsDialog::checkBootROM(const QString &path, const QString &name, size_t expectedSize)
+{
+    if (path.isEmpty()) return true;
+    const QFileInfo file(path);
+    QString problem;
+    if (!file.isFile()) problem = tr("The file does not exist.");
+    else if (static_cast<size_t>(file.size()) != expectedSize)
+        problem = tr("It should be %1 bytes, but it is %2 bytes.").arg(expectedSize).arg(file.size());
+    if (problem.isEmpty()) return true;
+
+    showPage(Page::BIOS);
+    QMessageBox::warning(this, tr("Settings"), tr("%1 is not a usable %2 BIOS.\n\n%3")
+        .arg(QDir::toNativeSeparators(path), name, problem));
+    return false;
+}
+
+QString SettingsDialog::volumeText(int volume)
+{
+    return QStringLiteral("%1%").arg(volume);
+}
+
+bool SettingsDialog::checkButtonKeys(const Settings &dialogSettings)
+{
+    const std::array<QString, input::BUTTON_COUNT> names = buttonNames();
+    for (size_t first = 0; first < input::BUTTON_COUNT; first++)
+    {
+        for (size_t second = first + 1; second < input::BUTTON_COUNT; second++)
+        {
+            if (dialogSettings.buttonKeys[first] != dialogSettings.buttonKeys[second]) continue;
+            showPage(Page::Input);
+            QMessageBox::warning(this, tr("Settings"), tr("%1 and %2 both use the %3 key. Choose a different key for one of them.")
+                .arg(names[first], names[second], KeyBindingButton::keyName(dialogSettings.buttonKeys[first])));
+            return false;
+        }
+    }
+    return true;
+}
+
 void SettingsDialog::listAudioDevices(const QString &selectedID, const QString &selectedName)
 {
     audioDeviceBox->clear();
@@ -273,28 +347,9 @@ Settings SettingsDialog::editedSettings() const
         ? QString() : audioDeviceBox->currentData(settings_dialog::DEVICE_NAME_ROLE).toString();
     dialogSettings.volume = volumeSlider->value();
     dialogSettings.muted = mutedBox->isChecked();
+    for (size_t button = 0; button < input::BUTTON_COUNT; button++)
+        dialogSettings.buttonKeys[button] = buttonKeyButtons[button]->getKey();
     return dialogSettings;
-}
-
-bool SettingsDialog::checkBootROM(const QString &path, const QString &name, size_t expectedSize)
-{
-    if (path.isEmpty()) return true;
-    const QFileInfo file(path);
-    QString problem;
-    if (!file.isFile()) problem = tr("The file does not exist.");
-    else if (static_cast<size_t>(file.size()) != expectedSize)
-        problem = tr("It should be %1 bytes, but it is %2 bytes.").arg(expectedSize).arg(file.size());
-    if (problem.isEmpty()) return true;
-
-    showPage(Page::BIOS);
-    QMessageBox::warning(this, tr("Settings"), tr("%1 is not a usable %2 BIOS.\n\n%3")
-        .arg(QDir::toNativeSeparators(path), name, problem));
-    return false;
-}
-
-QString SettingsDialog::volumeText(int volume)
-{
-    return QStringLiteral("%1%").arg(volume);
 }
 
 bool SettingsDialog::applyChanges()
@@ -304,6 +359,7 @@ bool SettingsDialog::applyChanges()
     if (!checkBootROM(dialogSettings.gameBoyBootROM, tr("Game Boy"), mmu::DMG_BOOT_ROM_SIZE)) return false;
     if (!checkBootROM(dialogSettings.gameBoyColorBootROM, tr("Game Boy Color"), mmu::CGB_BOOT_ROM_SIZE)) return false;
     if (!checkBootROM(dialogSettings.superGameBoyBootROM, tr("Super Game Boy"), mmu::DMG_BOOT_ROM_SIZE)) return false;
+    if (!checkButtonKeys(dialogSettings)) return false;
 
     return applier.applySettings(dialogSettings);
 }
@@ -322,4 +378,10 @@ void SettingsDialog::audioDevicesChanged()
 {
     listAudioDevices(audioDeviceBox->currentData().toString(),
                      audioDeviceBox->currentData(settings_dialog::DEVICE_NAME_ROLE).toString());
+}
+
+void SettingsDialog::restoreDefaultKeys()
+{
+    for (size_t button = 0; button < input::BUTTON_COUNT; button++)
+        buttonKeyButtons[button]->setKey(input::DEFAULT_BUTTON_KEYS[button]);
 }
