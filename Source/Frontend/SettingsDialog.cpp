@@ -1,5 +1,6 @@
 #include "Frontend/SettingsDialog.hpp"
 #include "Core/Memory/MMU.hpp"
+#include <QAudioDevice>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -12,8 +13,10 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMediaDevices>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QSlider>
 #include <QStackedWidget>
 #include <QVBoxLayout>
 #include <utility>
@@ -23,6 +26,8 @@ namespace settings_dialog
     static constexpr int CATEGORY_LIST_WIDTH = 150;
     static constexpr int MINIMUM_WIDTH       = 640;
     static constexpr int MINIMUM_HEIGHT      = 360;
+    // Where each audio device item keeps the device's name
+    static constexpr int DEVICE_NAME_ROLE    = Qt::UserRole + 1;
 }
 
 SettingsDialog::SettingsDialog(const Settings &settings, SettingsApplier &applier, QWidget *parent)
@@ -36,12 +41,14 @@ SettingsDialog::SettingsDialog(const Settings &settings, SettingsApplier &applie
     categories->addItem(tr("BIOS"));
     categories->addItem(tr("Game Boy"));
     categories->addItem(tr("Video"));
+    categories->addItem(tr("Audio"));
     categories->setFixedWidth(settings_dialog::CATEGORY_LIST_WIDTH);
 
     pages = new QStackedWidget(this);
     pages->addWidget(createBIOSPage(settings));
     pages->addWidget(createGameBoyPage(settings));
     pages->addWidget(createVideoPage(settings));
+    pages->addWidget(createAudioPage(settings));
     connect(categories, &QListWidget::currentRowChanged, pages, &QStackedWidget::setCurrentIndex);
     categories->setCurrentRow(0);
 
@@ -181,6 +188,65 @@ QWidget* SettingsDialog::createVideoPage(const Settings &settings)
     return page;
 }
 
+QWidget* SettingsDialog::createAudioPage(const Settings &settings)
+{
+    QWidget *page = new QWidget(this);
+    QFormLayout *form = new QFormLayout(page);
+
+    audioDeviceBox = new QComboBox;
+    listAudioDevices(settings.audioDevice, settings.audioDeviceName);
+    form->addRow(tr("Output device:"), audioDeviceBox);
+
+    // Keep the list current as devices are plugged in and out
+    QMediaDevices *devices = new QMediaDevices(page);
+    connect(devices, &QMediaDevices::audioOutputsChanged, this, &SettingsDialog::audioDevicesChanged);
+
+    volumeSlider = new QSlider(Qt::Horizontal);
+    volumeSlider->setRange(0, audio::MAX_VOLUME);
+    volumeSlider->setValue(settings.volume);
+    volumeLabel = new QLabel;
+    volumeLabel->setMinimumWidth(volumeLabel->fontMetrics().horizontalAdvance(QStringLiteral("100%")));
+    volumeLabel->setText(volumeText(settings.volume));
+    connect(volumeSlider, &QSlider::valueChanged, this, &SettingsDialog::showVolume);
+    QHBoxLayout *volumeRow = new QHBoxLayout;
+    volumeRow->addWidget(volumeSlider, 1);
+    volumeRow->addWidget(volumeLabel);
+    form->addRow(tr("Volume:"), volumeRow);
+
+    mutedBox = new QCheckBox(tr("Mute"));
+    mutedBox->setChecked(settings.muted);
+    form->addRow(QString(), mutedBox);
+
+    QLabel *note = new QLabel(tr("Audio settings take effect straight away. If the chosen device is "
+                                 "unplugged, the system default plays until it comes back."));
+    note->setWordWrap(true);
+    form->addRow(QString(), note);
+    return page;
+}
+
+void SettingsDialog::listAudioDevices(const QString &selectedID, const QString &selectedName)
+{
+    audioDeviceBox->clear();
+    audioDeviceBox->addItem(tr("System default"), QString());
+
+    for (const QAudioDevice &device : QMediaDevices::audioOutputs())
+    {
+        audioDeviceBox->addItem(device.description(), QString::fromUtf8(device.id()));
+        audioDeviceBox->setItemData(audioDeviceBox->count() - 1, device.description(),
+                                    settings_dialog::DEVICE_NAME_ROLE);
+    }
+
+    int index = audioDeviceBox->findData(selectedID);
+    if (index < 0)
+    {
+        audioDeviceBox->addItem(tr("%1 (not connected)").arg(selectedName.isEmpty() ? tr("Unknown device") : selectedName),
+                                selectedID);
+        index = audioDeviceBox->count() - 1;
+        audioDeviceBox->setItemData(index, selectedName, settings_dialog::DEVICE_NAME_ROLE);
+    }
+    audioDeviceBox->setCurrentIndex(index);
+}
+
 void SettingsDialog::browseForBootROM(QLineEdit *pathEdit, Console console)
 {
     const QString current = pathEdit->text().trimmed();
@@ -202,6 +268,11 @@ Settings SettingsDialog::editedSettings() const
     dialogSettings.scaling = static_cast<ScreenScaling>(scalingBox->currentIndex());
     dialogSettings.gameBoyColors = static_cast<GameBoyColors>(gameBoyColorsBox->currentIndex());
     dialogSettings.showSuperGameBoyBorder = superGameBoyBorderBox->isChecked();
+    dialogSettings.audioDevice = audioDeviceBox->currentData().toString();
+    dialogSettings.audioDeviceName = dialogSettings.audioDevice.isEmpty()
+        ? QString() : audioDeviceBox->currentData(settings_dialog::DEVICE_NAME_ROLE).toString();
+    dialogSettings.volume = volumeSlider->value();
+    dialogSettings.muted = mutedBox->isChecked();
     return dialogSettings;
 }
 
@@ -221,6 +292,11 @@ bool SettingsDialog::checkBootROM(const QString &path, const QString &name, size
     return false;
 }
 
+QString SettingsDialog::volumeText(int volume)
+{
+    return QStringLiteral("%1%").arg(volume);
+}
+
 bool SettingsDialog::applyChanges()
 {
     const Settings dialogSettings = editedSettings();
@@ -235,4 +311,15 @@ bool SettingsDialog::applyChanges()
 void SettingsDialog::applyAndClose()
 {
     if (applyChanges()) accept();
+}
+
+void SettingsDialog::showVolume(int volume)
+{
+    volumeLabel->setText(volumeText(volume));
+}
+
+void SettingsDialog::audioDevicesChanged()
+{
+    listAudioDevices(audioDeviceBox->currentData().toString(),
+                     audioDeviceBox->currentData(settings_dialog::DEVICE_NAME_ROLE).toString());
 }

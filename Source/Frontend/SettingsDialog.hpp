@@ -6,8 +6,10 @@
 class QCheckBox;
 class QComboBox;
 class QGridLayout;
+class QLabel;
 class QLineEdit;
 class QListWidget;
+class QSlider;
 class QStackedWidget;
 
 // The Settings window: a list of categories on the left, the selected
@@ -29,6 +31,7 @@ class SettingsDialog final : public QDialog
             BIOS,
             GameBoy,
             Video,
+            Audio,
         };
 
         // OK and Apply give the edited settings to applier
@@ -48,6 +51,10 @@ class SettingsDialog final : public QDialog
         QComboBox *scalingBox;
         QComboBox *gameBoyColorsBox;
         QCheckBox *superGameBoyBorderBox;
+        QComboBox *audioDeviceBox;
+        QSlider *volumeSlider;
+        QLabel *volumeLabel;
+        QCheckBox *mutedBox;
 
         QWidget* createBIOSPage(const Settings &settings);
         // Adds a boot ROM's row to the BIOS page: label, path, Browse button.
@@ -56,12 +63,21 @@ class SettingsDialog final : public QDialog
                                  void (SettingsDialog::*browse)());
         QWidget* createGameBoyPage(const Settings &settings);
         QWidget* createVideoPage(const Settings &settings);
+        QWidget* createAudioPage(const Settings &settings);
+
+        // Lists "System default" and every connected output, selecting the
+        // device with the given ID. A chosen device that is unplugged stays
+        // listed under its saved name, so applying doesn't forget it.
+        void listAudioDevices(const QString &selectedID, const QString &selectedName);
         void browseForBootROM(QLineEdit *pathEdit, Console console);
 
         // An empty path is fine (gbemu asks for it when a game needs it), but
         // a chosen file has to exist and be a BIOS of the right size.
         // Explains what is wrong, if anything. Returns whether it is usable.
         bool checkBootROM(const QString &path, const QString &name, size_t expectedSize);
+
+        // The volume as the Audio page shows it
+        static QString volumeText(int volume);
 
         // The settings as currently shown in the window
         Settings editedSettings() const;
@@ -75,4 +91,7 @@ class SettingsDialog final : public QDialog
         void browseForGameBoyBootROM();
         void browseForGameBoyColorBootROM();
         void browseForSuperGameBoyBootROM();
+        void showVolume(int volume);
+        // The audio outputs changed: lists them again, keeping the choice
+        void audioDevicesChanged();
 };

@@ -22,6 +22,7 @@ class QAudioSink;
 class QIODevice;
 class QMediaDevices;
 class QAction;
+class QAudioDevice;
 class QKeyEvent;
 class QTimer;
 
@@ -58,6 +59,8 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
         static void saveBatteryState(Emulator *emulator, const std::string &filename);
         static std::vector<uint8_t> loadBatterySave(const std::string &filename);
 
+        QAudioDevice chosenAudioDevice() const;
+        void applyVolume();
         void setUpAudioOutput();
         void showError(const QString &message);
         void closeROM();
@@ -67,7 +70,7 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
         // VBlankListener: shows each finished frame
         void frameFinished(const FrameBuffer &frame) override;
         void audioStateChanged(QAudio::State state);
-        // The audio outputs changed: follows the new default
+        // The audio outputs changed: follows the chosen one, or the default
         void audioDevicesChanged();
         void openBIOSSettings();
         void resizeToSettingsScale();
