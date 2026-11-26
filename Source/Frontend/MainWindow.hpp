@@ -21,6 +21,8 @@ class ScreenWidget;
 class QAudioSink;
 class QIODevice;
 class QMediaDevices;
+class QAction;
+class QKeyEvent;
 class QTimer;
 
 namespace mainwindow
@@ -36,6 +38,7 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
 {
     private:
         ScreenWidget *screen;
+        QAction *fullScreenAction;
         QTimer *timer;
         std::unique_ptr<QAudioSink> audioSink;
         QMediaDevices *mediaDevices = nullptr;
@@ -67,12 +70,20 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
         // The audio outputs changed: follows the new default
         void audioDevicesChanged();
         void openBIOSSettings();
+        void resizeToSettingsScale();
 
         // Opens the Settings window on the given page
         void openSettings(SettingsDialog::Page page);
         // Saves new settings; returns whether that worked
         bool applySettings(const Settings &newSettings) override;
         void offerRestart();
+
+        // Sizes the window so the picture is scale times the Game Boy's screen
+        void resizeToScale(int scale);
+        void setFullScreen(bool fullScreen);
+
+    protected:
+        void keyPressEvent(QKeyEvent *event) override;
 
     public:
         explicit MainWindow(QWidget *parent = nullptr);

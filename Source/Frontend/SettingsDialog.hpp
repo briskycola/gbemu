@@ -3,6 +3,7 @@
 #include "Frontend/Settings.hpp"
 #include <QDialog>
 
+class QCheckBox;
 class QComboBox;
 class QGridLayout;
 class QLineEdit;
@@ -27,6 +28,7 @@ class SettingsDialog final : public QDialog
         {
             BIOS,
             GameBoy,
+            Video,
         };
 
         // OK and Apply give the edited settings to applier
@@ -42,6 +44,10 @@ class SettingsDialog final : public QDialog
         QLineEdit *gameBoyColorBootROMEdit;
         QLineEdit *superGameBoyBootROMEdit;
         QComboBox *hardwareModelBox;
+        QComboBox *windowScaleBox;
+        QComboBox *scalingBox;
+        QComboBox *gameBoyColorsBox;
+        QCheckBox *superGameBoyBorderBox;
 
         QWidget* createBIOSPage(const Settings &settings);
         // Adds a boot ROM's row to the BIOS page: label, path, Browse button.
@@ -49,6 +55,7 @@ class SettingsDialog final : public QDialog
         QLineEdit *addBootROMRow(QGridLayout *grid, int row, const QString &label, const QString &path,
                                  void (SettingsDialog::*browse)());
         QWidget* createGameBoyPage(const Settings &settings);
+        QWidget* createVideoPage(const Settings &settings);
         void browseForBootROM(QLineEdit *pathEdit, Console console);
 
         // An empty path is fine (gbemu asks for it when a game needs it), but
