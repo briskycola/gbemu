@@ -64,6 +64,8 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
         void applyVolume();
         void setUpAudioOutput();
         void showError(const QString &message);
+        // The game's title, console and cartridge, shown when it starts
+        static QString describeGame(const CartridgeInfo &cartridgeInfo, Console console);
         void updateWindowTitle();
         void closeROM();
         bool openROM(const QString &filename);
