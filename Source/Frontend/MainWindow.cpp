@@ -421,11 +421,7 @@ QString MainWindow::describeGame(const CartridgeInfo &cartridgeInfo, Console con
     if (cartridgeInfo.version != 0) title += tr(" (version %1)").arg(cartridgeInfo.version);
 
     // The cartridge type as Pan Docs lists it, e.g. MBC5+RUMBLE+RAM+BATTERY
-    QString hardware = QString::fromStdString(describeCartridge(cartridgeInfo.type)).toUpper();
-    if (cartridgeInfo.hasTimer) hardware += "+TIMER";
-    if (cartridgeInfo.hasRumble) hardware += "+RUMBLE";
-    if (cartridgeInfo.ramSize != RAMSize::None) hardware += "+RAM";
-    if (cartridgeInfo.hasBattery) hardware += "+BATTERY";
+    const QString hardware = QString::fromStdString(cartridgeTypeName(cartridgeInfo.typeCode));
 
     QString sizes = tr("ROM %1").arg(QString::fromStdString(describeROM(cartridgeInfo.romSize)));
     if (cartridgeInfo.ramSize != RAMSize::None) sizes += tr(" · RAM %1").arg(QString::fromStdString(describeRAM(cartridgeInfo.ramSize)));
