@@ -18,6 +18,7 @@
 #include <vector>
 
 class ScreenWidget;
+class SerialWindow;
 class QAudioSink;
 class QIODevice;
 class QMediaDevices;
@@ -39,6 +40,7 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
 {
     private:
         ScreenWidget *screen;
+        SerialWindow *serialWindow;
         QAction *fullScreenAction;
         QAction *pauseAction;
         QTimer *timer;
@@ -82,6 +84,7 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
         void audioDevicesChanged();
         void openEmulationSettings();
         void resizeToSettingsScale();
+        void showSerialWindow();
         // Like switching the console off and on: the save is kept and the
         // BIOS runs again. Returns whether it did.
         bool resetGame();
