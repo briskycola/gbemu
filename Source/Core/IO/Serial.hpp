@@ -25,6 +25,12 @@ namespace io
     static constexpr uint8_t SERIAL_FAST_CLOCK_COUNTER_BIT = 3;
 
     static constexpr uint8_t SERIAL_BITS_PER_TRANSFER = 8;
+
+    // What a game receives with nobody on the other end: an unconnected input
+    // reads as 1, and 8 of those bits make $FF. (The hardware takes up to 20
+    // microseconds to get there if unplugged mid-transfer. That isn't emulated.)
+    // https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html#disconnects
+    static constexpr uint8_t SERIAL_DISCONNECTED_BYTE = 0xFF;
 }
 
 class Emulator;
