@@ -1,4 +1,5 @@
 #include "Core/Emulator.hpp"
+#include "Core/IO/LinkCable.hpp"
 #include "Core/Memory/IORegisters.hpp"
 #include "Core/Cartridge/CartridgeMetadata.hpp"
 #include <algorithm>
@@ -82,6 +83,9 @@ void Emulator::tick()
     if (cpu.stopped())
     {
         elapsedCycles += machineCycles.cycles * common::T_CYCLES_PER_M_CYCLE;
+        // Time on the cable passes too, so the other Game Boy isn't held up
+        // https://gbdev.io/pandocs/Reducing_Power_Consumption.html#using-the-stop-instruction
+        linkClock += machineCycles.cycles * common::T_CYCLES_PER_M_CYCLE / (doubleSpeed ? 2 : 1);
         return;
     }
 
@@ -100,6 +104,7 @@ void Emulator::advance(const uint32_t mCycles)
     // so it sees half as many clocks per CPU cycle in double speed, and on
     // the faster Super Game Boy clock as many as a Game Boy would in that time
     const uint32_t clocks = doubleSpeed ? clockCycles.cycles / 2 : clockCycles.cycles;
+    linkClock += clocks;
     if (sgbMode)
     {
         const uint64_t scaled = static_cast<uint64_t>(clocks) * common::GAMEBOY_CLOCK_RATE + cartridgeClockRemainder;
@@ -126,27 +131,55 @@ void Emulator::advance(const uint32_t mCycles)
     apu.tick(doubleSpeed ? clockCycles.cycles / 2 : clockCycles.cycles);
 }
 
+void Emulator::connectLinkCable(LinkCable *cable)
+{
+    if (sgbMode) return;
+    linkCable = cable;
+    serial.connectCable(cable);
+}
+
+// Runs one frame, or the rest of one. Where a transfer has to wait for the
+// other Game Boy, this returns in the middle of the frame rather than block the
+// window, and the next call goes on from the same instruction. The members
+// frameInProgress, frameDrawn, frameStartCycles and frameBudget remember where.
+//
+// The cable is looked at between instructions. The write to SC that starts a
+// transfer is the last thing its instruction does, and the first bit is clocked
+// later, so waiting for the reply there changes nothing the game can see.
+// https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html#ff02--sc-serial-transfer-control
 void Emulator::frameFinished(const FrameBuffer &frame)
 {
     frameListener->frameFinished(frame);
     frameDrawn = true;
 }
 
-void Emulator::runFrame(VBlankListener &listener)
+RunResult Emulator::runFrame(VBlankListener &listener)
 {
     frameListener = &listener;
-    frameDrawn = false;
 
     // When the LCD is off the PPU never reaches VBlank,
     // so cap the loop at one frame's worth of cycles
     // (twice as many CPU cycles in double speed mode).
-    const uint32_t startCycles = elapsedCycles;
-    const uint32_t frameBudget = ppu::CLOCKS_PER_FRAME * (doubleSpeed ? 2 : 1);
-
-    while (!frameDrawn && elapsedCycles - startCycles < frameBudget)
+    if (!frameInProgress)
     {
+        frameInProgress = true;
+        frameDrawn = false;
+        frameStartCycles = elapsedCycles;
+        frameBudget = ppu::CLOCKS_PER_FRAME * (doubleSpeed ? 2 : 1);
+    }
+
+    while (!frameDrawn && elapsedCycles - frameStartCycles < frameBudget)
+    {
+        if (linkCable)
+        {
+            serial.pollCable();
+            if (linkCable->takeAnswered()) return RunResult::LinkAnswered;
+            if (linkCable->waitingForReply() || linkCable->tooFarAhead()) return RunResult::WaitingForLink;
+        }
         tick();
     }
+    frameInProgress = false;
+    return RunResult::FrameDone;
 }
 
 void Emulator::buttonPressed(GBButton button)
