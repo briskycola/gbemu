@@ -57,5 +57,15 @@ add_executable(gbemu WIN32 Source/Main.cpp ${FRONTEND_FILES})
 target_link_libraries(gbemu PRIVATE gbemu_core Qt6::Widgets Qt6::Multimedia)
 gbemu_deploy_qt(gbemu)
 
+# Tests of the link cable, with -DGBEMU_BUILD_TESTS=ON
+option(GBEMU_BUILD_TESTS "Build the tests" OFF)
+if(GBEMU_BUILD_TESTS)
+    enable_testing()
+    file(GLOB TEST_FILES CONFIGURE_DEPENDS Tests/*.cpp)
+    add_executable(link_cable_test ${TEST_FILES})
+    target_link_libraries(link_cable_test PRIVATE gbemu_core)
+    add_test(NAME link_cable COMMAND link_cable_test)
+endif()
+
 # A Visual Studio solution starts gbemu when debugging, instead of ALL_BUILD
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT gbemu)
