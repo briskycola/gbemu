@@ -34,7 +34,36 @@ namespace io
 }
 
 class Emulator;
+class LinkCable;
 
+// A byte arriving from the other Game Boy, and when its last bit does. The
+// bits in between aren't shown in SB as they are on the hardware.
+// https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html#ff01--sb-serial-transfer-data
+class SerialDelivery
+{
+    private:
+        uint64_t time = 0; // On Emulator's linkClock
+        uint8_t byte = 0;
+
+    public:
+        SerialDelivery() = default;
+        SerialDelivery(uint64_t time, uint8_t byte);
+
+        uint8_t getByte() const { return byte; }
+        // Whether its last bit has arrived by now
+        bool isDue(uint64_t now) const { return now >= time; }
+};
+
+// The serial port. Three things move a transfer along:
+//
+// - writeControl(): the game starts one. On the internal clock the byte goes
+//   to the cable at once, and emulation stops until the other one is back.
+// - clock(): the system counter clocks the internal clock, one bit at a time.
+// - pollCable(): the other Game Boy's transfers arrive. It clocks all 8 bits
+//   at once here, when the last would have arrived (the external clock).
+//
+// https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html#internal-clock
+// https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html#external-clock
 class Serial
 {
     private:
@@ -44,7 +73,16 @@ class Serial
         uint8_t bitsRemaining = 0;
         std::vector<uint8_t> sentBytes; // Sent since the frontend last took them
 
+        LinkCable *cable = nullptr;
+        // The byte being shifted in. Without a cable its bits are all 1.
+        // https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html#disconnects
+        uint8_t receivedByte = io::SERIAL_DISCONNECTED_BYTE;
+        bool deliveryPending = false;
+        SerialDelivery delivery;
+
         bool internalClock() const;
+        uint32_t transferDuration() const;
+        void deliver();
 
     public:
         Serial(Emulator &emulator);
@@ -59,6 +97,12 @@ class Serial
 
         // Called by the Timer on each falling edge of that bit
         void clock();
+
+        // Plugs in a link cable, or unplugs it (nullptr)
+        void connectCable(LinkCable *value);
+
+        // Exchanges bytes with the cable, between instructions
+        void pollCable();
 
         // The bytes sent since the last call, in order
         std::vector<uint8_t> takeSentBytes();

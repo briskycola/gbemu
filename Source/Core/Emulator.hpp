@@ -34,11 +34,32 @@ enum class Console
     GameBoyColor,
 };
 
+// Why Emulator::runFrame() returned
+enum class RunResult
+{
+    FrameDone,
+    // Waiting for the other Game Boy. Call it again, for the same frame, later.
+    WaitingForLink,
+    // A link cable transfer was answered. Send the answer, then call it again.
+    LinkAnswered,
+};
+
 class Emulator
 {
     private:
         std::shared_ptr<Cartridge> cartridge;
         uint32_t elapsedCycles = 0;
+        // Clocks of the 4.194304 MHz system clock since the start, which
+        // double speed doesn't change. It times the link cable, whose two
+        // Game Boys may run at different speeds.
+        // https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch
+        uint64_t linkClock = 0;
+        LinkCable *linkCable = nullptr;
+        // The frame being run, which a link cable can interrupt
+        bool frameInProgress = false;
+        bool frameDrawn = false;
+        uint32_t frameStartCycles = 0;
+        uint32_t frameBudget = 0;
         // VRAM DMA (both general-purpose and HBlank blocks) stalls the CPU for
         // this many machine cycles; the PPU and everything else keep running
         // https://gbdev.io/pandocs/VDMA.html#transfer-timings
@@ -103,7 +124,15 @@ class Emulator
         std::vector<int16_t> takeAudioSamples();
         // The bytes the game sent through the serial port since the last call
         std::vector<uint8_t> takeSerialOutput();
-        void runFrame(const std::function<void(const FrameBuffer&)> &vblankCallback);
+
+        // Plugs in a link cable, or unplugs it (nullptr). The Super Game Boy
+        // has no link port, so it ignores this. (Only the Super Game Boy 2 has
+        // one, and it isn't emulated: its clock isn't the SGB's fast one.)
+        // https://gbdev.io/pandocs/SGB_Functions.html#sgb-clock-speed
+        void connectLinkCable(LinkCable *cable);
+
+        // Runs to the end of the frame, or until the link cable interrupts it
+        RunResult runFrame(const std::function<void(const FrameBuffer&)> &vblankCallback);
 
         void buttonPressed(GBButton button);
         void buttonReleased(GBButton button);
