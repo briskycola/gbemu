@@ -18,12 +18,15 @@
 
 class ScreenWidget;
 class SerialWindow;
+class TcpLinkCable;
 class QAudioSink;
 class QIODevice;
 class QMediaDevices;
 class QAction;
 class QAudioDevice;
+class QCloseEvent;
 class QKeyEvent;
+class QMenu;
 class QTimer;
 
 namespace mainwindow
@@ -31,6 +34,8 @@ namespace mainwindow
     static constexpr size_t MINIMUM_ROM_SIZE      = 0x150;
     static constexpr uint8_t AUDIO_CHANNELS       = 2;
     static constexpr int MAX_QUEUED_AUDIO_BYTES   = apu::AUDIO_SAMPLE_RATE / 10 * AUDIO_CHANNELS * sizeof(int16_t);
+    // A wait for the other player this long is mentioned on the screen
+    static constexpr int LINK_WAIT_MILLISECONDS   = 1000;
     // A DMG/CGB frame is 70224 T-cycles at a 4194304 Hz clock: about 59.73 Hz.
 }
 
@@ -56,6 +61,17 @@ class MainWindow final : public QMainWindow
         qint64 nextFrameDeadline = 0;
         std::vector<int16_t> pendingAudio;
 
+        // The link cable. It stays connected while games come and go.
+        std::unique_ptr<TcpLinkCable> link;
+        QAction *linkStatusAction;
+        QAction *hostAction;
+        QAction *joinAction;
+        QAction *unplugAction;
+        bool pausedByPartner = false;
+        bool runningFrame = false;
+        QElapsedTimer linkWait;
+        bool linkWaitShown = false;
+
         static std::string getSaveFilename(const std::string &filename);
         static bool fileExists(const std::string &filename);
         static void saveBatteryState(Emulator *emulator, const std::string &filename);
@@ -76,6 +92,18 @@ class MainWindow final : public QMainWindow
         bool openROM(const QString &filename);
         void openROMDialog();
         void runFrame();
+        // Shows, plays and times a frame that was run to its end
+        void finishFrame(bool fastForwarding);
+
+        void setUpLink(QMenu *menu);
+        void hostLink();
+        void joinLink();
+        void linkStateChanged(const QString &message);
+        void updateLinkMenu();
+        // A message over the picture, even with no game open
+        void showLinkMessage(const QString &message);
+        // Asks before something that would cut off an exchange between the games
+        bool confirmUnplug();
 
         // Opens the Settings window on the given page
         void openSettings(SettingsDialog::Page page);
@@ -89,6 +117,7 @@ class MainWindow final : public QMainWindow
 
     protected:
         void keyPressEvent(QKeyEvent *event) override;
+        void closeEvent(QCloseEvent *event) override;
 
     public:
         explicit MainWindow(QWidget *parent = nullptr);

@@ -1,24 +1,32 @@
 #include "Frontend/MainWindow.hpp"
 #include "Core/Emulator.hpp"
+#include "Core/IO/LinkCable.hpp"
 #include "Core/Common/File.hpp"
 #include "Core/Video/FrameBuffer.hpp"
 #include "Frontend/ScreenWidget.hpp"
 #include "Frontend/SerialWindow.hpp"
+#include "Frontend/TcpLinkCable.hpp"
 #include <QAction>
 #include <QApplication>
 #include <QAudioDevice>
 #include <QAudioFormat>
 #include <QAudioSink>
+#include <QCloseEvent>
 #include <QDebug>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QHostAddress>
 #include <QIODevice>
+#include <QInputDialog>
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QMediaDevices>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QNetworkInterface>
+#include <QSignalBlocker>
+#include <QStringList>
 #include <QTimer>
 #include <algorithm>
 #include <cstdlib>
@@ -121,7 +129,7 @@ void MainWindow::offerRestart()
     if (!emulator) return;
     const QMessageBox::StandardButton answer = QMessageBox::question(
         this, tr("gbemu"), tr("Restart the current game to use the new settings?"));
-    if (answer == QMessageBox::Yes) openROM(QString::fromStdString(currentROMPath));
+    if (answer == QMessageBox::Yes && confirmUnplug()) openROM(QString::fromStdString(currentROMPath));
 }
 
 MainWindow::MainWindow(QWidget *parent)
@@ -140,7 +148,7 @@ MainWindow::MainWindow(QWidget *parent)
     openAction->setShortcut(QKeySequence::Open);
     connect(openAction, &QAction::triggered, this, &MainWindow::openROMDialog);
     QAction *closeAction = fileMenu->addAction(tr("&Close ROM"));
-    connect(closeAction, &QAction::triggered, this, &MainWindow::closeROM);
+    connect(closeAction, &QAction::triggered, this, [this] { if (confirmUnplug()) closeROM(); });
     fileMenu->addSeparator();
     QAction *exitAction = fileMenu->addAction(tr("E&xit"));
     exitAction->setShortcut(QKeySequence::Quit);
@@ -150,13 +158,19 @@ MainWindow::MainWindow(QWidget *parent)
     pauseAction = emulationMenu->addAction(tr("&Pause"));
     pauseAction->setCheckable(true);
     pauseAction->setShortcut(Qt::CTRL | Qt::Key_P);
-    connect(pauseAction, &QAction::toggled, this, &MainWindow::updateWindowTitle);
+    connect(pauseAction, &QAction::toggled, this, [this](bool paused)
+        {
+            // Linked players pause together
+            pausedByPartner = false;
+            link->sendPause(paused);
+            updateWindowTitle();
+        });
     QAction *resetAction = emulationMenu->addAction(tr("&Reset"));
     resetAction->setShortcut(Qt::CTRL | Qt::Key_R);
     connect(resetAction, &QAction::triggered, this, [this]
         {
             // Like switching the console off and on: the save is kept and the BIOS runs again
-            if (emulator) openROM(QString::fromStdString(currentROMPath));
+            if (emulator && confirmUnplug()) openROM(QString::fromStdString(currentROMPath));
         });
 
     QMenu *viewMenu = menuBar()->addMenu(tr("&View"));
@@ -172,6 +186,8 @@ MainWindow::MainWindow(QWidget *parent)
             serialWindow->raise();
             serialWindow->activateWindow();
         });
+
+    setUpLink(menuBar()->addMenu(tr("&Link")));
 
     // The menu bar is hidden in full screen, so the window holds the shortcuts too
     addAction(fullScreenAction);
@@ -205,6 +221,7 @@ MainWindow::MainWindow(QWidget *parent)
 MainWindow::~MainWindow()
 {
     timer->stop();
+    link->unplug();
     closeROM();
     if (audioSink) audioSink->stop();
 }
@@ -287,6 +304,8 @@ void MainWindow::fatalError(const QString &message)
         if (!emulator->getSaveData().empty()) text += tr("\n\nThe game's save was written before closing.");
         saveBatteryState(emulator.get(), currentROMPath);
         // Closing the window must not run or save it again
+        link->unplug();
+        link->linkCable().gameStopped();
         screen->setEmulator(nullptr);
         emulator.reset();
     }
@@ -320,6 +339,8 @@ void MainWindow::closeROM()
 {
     if (!emulator) return;
     saveBatteryState(emulator.get(), currentROMPath);
+    link->linkCable().gameStopped();
+    link->sendPending();
     emulator.reset();
     currentROMPath.clear();
     if (audioSink) audioSink->stop();
@@ -336,7 +357,8 @@ void MainWindow::updateWindowTitle()
 {
     QString title = currentROMPath.empty()
         ? tr("gbemu") : tr("gbemu - %1").arg(QFileInfo(QString::fromStdString(currentROMPath)).fileName());
-    if (pauseAction->isChecked()) title += tr(" (Paused)");
+    if (pauseAction->isChecked()) title += pausedByPartner ? tr(" (Paused by the other player)") : tr(" (Paused)");
+    if (link->isConnected()) title += tr(" (Linked)");
     setWindowTitle(title);
 }
 
@@ -391,7 +413,17 @@ bool MainWindow::openROM(const QString &filename)
     screen->setRecolorShades(console == Console::GameBoy);
     screen->clear();
     serialWindow->clear();
-    screen->showMessage(describeGame(emulator->getCartridgeInfo(), console));
+    QString message = describeGame(emulator->getCartridgeInfo(), console);
+    if (console != Console::SuperGameBoy)
+    {
+        emulator->connectLinkCable(&link->linkCable());
+        link->linkCable().gameStarted();
+        link->sendPending();
+    }
+    else if (link->isConnected()) message += tr("\nThe Super Game Boy has no link cable port");
+    linkWait.invalidate();
+    screen->showMessage(message);
+    updateLinkMenu();
     updateWindowTitle();
     screen->setFocus();
     return true;
@@ -428,70 +460,255 @@ void MainWindow::openROMDialog()
     const QString filename = QFileDialog::getOpenFileName(
         this, tr("Open ROM"), directory,
         tr("Game Boy ROMs (*.gb *.gbc *.sgb);;All files (*)"));
-    if (!filename.isEmpty()) openROM(filename);
+    if (!filename.isEmpty() && confirmUnplug()) openROM(filename);
 }
 
+// Called often, by the timer and when link cable data arrives. Runs a frame
+// once it is due. A frame that has to wait for the other Game Boy is left
+// unfinished, and goes on in a later call; nothing here ever blocks.
+//
+//   FrameDone       show it, and time the next one
+//   LinkAnswered    we were the slave: send the reply, then go on if a frame
+//                   is due
+//   WaitingForLink  we are the master waiting for a reply, or too far ahead:
+//                   leave. TcpLinkCable calls onReceived when there is news.
+//
+// https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html
 void MainWindow::runFrame()
 {
-    if (!emulator || pauseAction->isChecked()) return;
-    if (settings.pauseInBackground && !isActiveWindow()) return;
+    if (!emulator || runningFrame || pauseAction->isChecked()) return;
+    // The other player's game can't go on without this one
+    const bool linked = link->isConnected();
+    if (!linked && settings.pauseInBackground && !isActiveWindow()) return;
 
+    LinkCable &cable = link->linkCable();
     const qint64 now = frameClock.nsecsElapsed();
-    if (now < nextFrameDeadline) return;
+    const bool due = now >= nextFrameDeadline;
+    // The other game waits for an answer, so run up to there early
+    if (!due && !cable.hasIncoming()) return;
     if (nextFrameDeadline == 0) nextFrameDeadline = now;
 
     // Fast-forward runs frames more often, and is silent: its sound would
     // come out sped up and chopped
-    const bool fastForwarding = screen->isFastForwarding();
-    const int speed = fastForwarding ? settings.fastForwardSpeed : 1;
+    const bool fastForwarding = screen->isFastForwarding() && !linked;
 
+    runningFrame = true;
     try
     {
-        emulator->runFrame([this](const FrameBuffer &buffer) { screen->updateFrame(buffer); });
-        serialWindow->append(emulator->takeSerialOutput());
-        std::vector<int16_t> newSamples = emulator->takeAudioSamples();
-        if (!newSamples.empty() && !fastForwarding)
+        bool again = true;
+        while (again)
         {
-            pendingAudio.insert(pendingAudio.end(), newSamples.begin(), newSamples.end());
-            const size_t maxSamples = mainwindow::MAX_QUEUED_AUDIO_BYTES / sizeof(int16_t);
-            if (pendingAudio.size() > maxSamples)
-                pendingAudio.erase(pendingAudio.begin(), pendingAudio.end() - maxSamples);
-        }
-        // Start with a small cushion so the sink does not enter an
-        // underrun state before the next emulation frame arrives.
-        if (!audioStarted && audioSink && pendingAudio.size() >= apu::AUDIO_SAMPLE_RATE / 20 * mainwindow::AUDIO_CHANNELS)
-        {
-            audioOutput = audioSink->start();
-            audioStarted = true;
-            if (audioSink->error() != QAudio::NoError)
-                qWarning() << "Unable to start audio output:" << audioSink->error();
-        }
-        if (audioStarted && audioOutput && !pendingAudio.empty())
-        {
-            const qint64 bytesAvailable = audioSink->bytesFree();
-            const qint64 bytesPending = static_cast<qint64>(pendingAudio.size() * sizeof(int16_t));
-            const qint64 audioFrameBytes = mainwindow::AUDIO_CHANNELS * sizeof(int16_t);
-            const qint64 bytesToWrite = (std::min(bytesAvailable, bytesPending) / audioFrameBytes)
-                * audioFrameBytes;
-            if (bytesToWrite > 0)
+            const RunResult result = emulator->runFrame(
+                [this](const FrameBuffer &buffer) { screen->updateFrame(buffer); });
+            serialWindow->append(emulator->takeSerialOutput());
+            if (result == RunResult::FrameDone) finishFrame(fastForwarding);
+
+            // Tell the other side how far this game is while that matters
+            if (cable.inUse() && result != RunResult::LinkAnswered) cable.sendClock();
+            link->sendPending();
+
+            switch (result)
             {
-                const qint64 bytesWritten = audioOutput->write(
-                    reinterpret_cast<const char *>(pendingAudio.data()), bytesToWrite);
-                if (bytesWritten > 0)
-                    pendingAudio.erase(pendingAudio.begin(),
-                        pendingAudio.begin() + bytesWritten / sizeof(int16_t));
+                case RunResult::FrameDone: again = !due && cable.hasIncoming(); break;
+                case RunResult::LinkAnswered: again = due; break;
+                case RunResult::WaitingForLink: again = false; break;
+            }
+
+            if (result != RunResult::WaitingForLink)
+            {
+                linkWait.invalidate();
+                linkWaitShown = false;
+            }
+            else if (!linkWait.isValid()) linkWait.start();
+            else if (!linkWaitShown && linkWait.elapsed() > mainwindow::LINK_WAIT_MILLISECONDS)
+            {
+                linkWaitShown = true;
+                showLinkMessage(tr("Waiting for the other player"));
             }
         }
-        // A frame lasts CLOCKS_PER_FRAME clocks of the console, whose clock
-        // runs 2.41% fast on the Super Game Boy
-        const qint64 framePeriod = (1'000'000'000LL * ppu::CLOCKS_PER_FRAME) / emulator->clockRate() / speed;
-        nextFrameDeadline += framePeriod;
-        // Do not run a burst of catch-up frames after a dialog or a slow frame.
-        if (nextFrameDeadline <= frameClock.nsecsElapsed())
-            nextFrameDeadline = frameClock.nsecsElapsed() + framePeriod;
     }
     catch (const std::exception &error)
     {
         fatalError(QString::fromStdString(error.what()));
     }
+    runningFrame = false;
+}
+
+void MainWindow::finishFrame(bool fastForwarding)
+{
+    const int speed = fastForwarding ? settings.fastForwardSpeed : 1;
+    std::vector<int16_t> newSamples = emulator->takeAudioSamples();
+    if (!newSamples.empty() && !fastForwarding)
+    {
+        pendingAudio.insert(pendingAudio.end(), newSamples.begin(), newSamples.end());
+        const size_t maxSamples = mainwindow::MAX_QUEUED_AUDIO_BYTES / sizeof(int16_t);
+        if (pendingAudio.size() > maxSamples)
+            pendingAudio.erase(pendingAudio.begin(), pendingAudio.end() - maxSamples);
+    }
+    // Start with a small cushion so the sink does not enter an
+    // underrun state before the next emulation frame arrives.
+    if (!audioStarted && audioSink && pendingAudio.size() >= apu::AUDIO_SAMPLE_RATE / 20 * mainwindow::AUDIO_CHANNELS)
+    {
+        audioOutput = audioSink->start();
+        audioStarted = true;
+        if (audioSink->error() != QAudio::NoError)
+            qWarning() << "Unable to start audio output:" << audioSink->error();
+    }
+    if (audioStarted && audioOutput && !pendingAudio.empty())
+    {
+        const qint64 bytesAvailable = audioSink->bytesFree();
+        const qint64 bytesPending = static_cast<qint64>(pendingAudio.size() * sizeof(int16_t));
+        const qint64 audioFrameBytes = mainwindow::AUDIO_CHANNELS * sizeof(int16_t);
+        const qint64 bytesToWrite = (std::min(bytesAvailable, bytesPending) / audioFrameBytes)
+            * audioFrameBytes;
+        if (bytesToWrite > 0)
+        {
+            const qint64 bytesWritten = audioOutput->write(
+                reinterpret_cast<const char *>(pendingAudio.data()), bytesToWrite);
+            if (bytesWritten > 0)
+                pendingAudio.erase(pendingAudio.begin(),
+                    pendingAudio.begin() + bytesWritten / sizeof(int16_t));
+        }
+    }
+    // A frame lasts CLOCKS_PER_FRAME clocks of the console, whose clock
+    // runs 2.41% fast on the Super Game Boy
+    const qint64 framePeriod = (1'000'000'000LL * ppu::CLOCKS_PER_FRAME) / emulator->clockRate() / speed;
+    nextFrameDeadline += framePeriod;
+    // Do not run a burst of catch-up frames after a dialog or a slow frame.
+    if (nextFrameDeadline <= frameClock.nsecsElapsed())
+        nextFrameDeadline = frameClock.nsecsElapsed() + framePeriod;
+}
+
+// Fills the Link menu and connects what the cable reports to the window. The
+// cable belongs to the window rather than the emulator, so like a real one it
+// stays plugged in while games are switched.
+void MainWindow::setUpLink(QMenu *menu)
+{
+    link = std::make_unique<TcpLinkCable>();
+    linkStatusAction = menu->addAction(QString());
+    linkStatusAction->setEnabled(false);
+    menu->addSeparator();
+    hostAction = menu->addAction(tr("&Host..."));
+    connect(hostAction, &QAction::triggered, this, &MainWindow::hostLink);
+    joinAction = menu->addAction(tr("&Join..."));
+    connect(joinAction, &QAction::triggered, this, &MainWindow::joinLink);
+    unplugAction = menu->addAction(tr("&Disconnect"));
+    connect(unplugAction, &QAction::triggered, this, [this] { if (confirmUnplug()) link->unplug(); });
+    connect(menu, &QMenu::aboutToShow, this, &MainWindow::updateLinkMenu);
+
+    link->setOnStateChanged([this](const QString &message) { linkStateChanged(message); });
+    link->setOnPartnerChanged([this]
+        {
+            updateLinkMenu();
+            if (link->linkCable().hasPartner()) showLinkMessage(tr("The other player is ready"));
+        });
+    link->setOnPause([this](bool paused)
+        {
+            if (pauseAction->isChecked() == paused) return;
+            // Don't send it back
+            const QSignalBlocker blocker(pauseAction);
+            pauseAction->setChecked(paused);
+            pausedByPartner = paused;
+            showLinkMessage(paused ? tr("The other player paused") : tr("The other player resumed"));
+            updateWindowTitle();
+        });
+    link->setOnReceived([this] { runFrame(); });
+    updateLinkMenu();
+}
+
+void MainWindow::hostLink()
+{
+    bool accepted = false;
+    const int port = QInputDialog::getInt(this, tr("Host"), tr("Port to wait on:"),
+                                          tcp_link::DEFAULT_PORT, 1, 65535, 1, &accepted);
+    if (!accepted) return;
+    if (!link->host(static_cast<quint16>(port)))
+    {
+        showError(tr("Could not wait for a player on port %1. Another program may be using it.").arg(port));
+        return;
+    }
+
+    // What the other player has to type
+    QStringList addresses;
+    for (const QHostAddress &address : QNetworkInterface::allAddresses())
+        if (!address.isLoopback() && address.protocol() == QAbstractSocket::IPv4Protocol) addresses << address.toString();
+    if (!addresses.isEmpty())
+        showLinkMessage(tr("Waiting for a player to join\nAddress: %1\nPort: %2").arg(addresses.join(tr(" or "))).arg(port));
+}
+
+void MainWindow::joinLink()
+{
+    bool accepted = false;
+    const QString address = QInputDialog::getText(this, tr("Join"), tr("The host's address:"), QLineEdit::Normal,
+                                                  QStringLiteral("127.0.0.1"), &accepted).trimmed();
+    if (!accepted || address.isEmpty()) return;
+    const int port = QInputDialog::getInt(this, tr("Join"), tr("The host's port:"),
+                                          tcp_link::DEFAULT_PORT, 1, 65535, 1, &accepted);
+    if (accepted) link->join(address, static_cast<quint16>(port));
+}
+
+void MainWindow::linkStateChanged(const QString &message)
+{
+    QString text = message;
+    if (link->isConnected())
+    {
+        if (!emulator) text += tr("\nOpen a game to play");
+        // A game that is already paused pauses the other one
+        if (pauseAction->isChecked()) link->sendPause(true);
+    }
+    else if (pausedByPartner)
+    {
+        // Nobody is left to resume it
+        pauseAction->setChecked(false);
+    }
+    showLinkMessage(text);
+    updateLinkMenu();
+    updateWindowTitle();
+}
+
+void MainWindow::updateLinkMenu()
+{
+    const bool unplugged = link->currentState() == LinkState::Unplugged;
+    hostAction->setEnabled(unplugged);
+    joinAction->setEnabled(unplugged);
+    unplugAction->setEnabled(!unplugged);
+
+    QString status;
+    switch (link->currentState())
+    {
+        case LinkState::Unplugged: status = tr("Not connected"); break;
+        case LinkState::Hosting: status = tr("Waiting for a player"); break;
+        case LinkState::Joining: status = tr("Connecting"); break;
+        case LinkState::Connected:
+            if (link->linkCable().inUse()) status = tr("Connected, exchanging data");
+            else if (link->linkCable().hasPartner()) status = tr("Connected, idle");
+            else status = emulator ? tr("Connected, the other player has no game open")
+                                   : tr("Connected, no game open");
+            break;
+    }
+    linkStatusAction->setText(status);
+}
+
+void MainWindow::showLinkMessage(const QString &message)
+{
+    // Messages are drawn over the picture, so there has to be one
+    if (!emulator) screen->clear();
+    screen->showMessage(message);
+}
+
+// Games write their save during a trade, so cutting it off can damage it, just
+// as pulling out a real cable can
+// https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html#disconnects
+bool MainWindow::confirmUnplug()
+{
+    if (!link->linkCable().exchangedRecently()) return true;
+    return QMessageBox::warning(this, tr("gbemu"),
+        tr("The games exchanged data a moment ago. Interrupting a trade can damage both players' saves.\n\nContinue?"),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
+}
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    if (confirmUnplug()) QMainWindow::closeEvent(event);
+    else event->ignore();
 }
