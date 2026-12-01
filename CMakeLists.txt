@@ -41,7 +41,7 @@ endif()
 
 # Dependencies
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Multimedia)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Multimedia Network)
 
 # Targets
 
@@ -54,7 +54,7 @@ target_include_directories(gbemu_core PUBLIC Source)
 # a console window; other platforms ignore it.
 file(GLOB FRONTEND_FILES CONFIGURE_DEPENDS Source/Frontend/*.cpp)
 add_executable(gbemu WIN32 Source/Main.cpp ${FRONTEND_FILES})
-target_link_libraries(gbemu PRIVATE gbemu_core Qt6::Widgets Qt6::Multimedia)
+target_link_libraries(gbemu PRIVATE gbemu_core Qt6::Widgets Qt6::Multimedia Qt6::Network)
 gbemu_deploy_qt(gbemu)
 
 # A Visual Studio solution starts gbemu when debugging, instead of ALL_BUILD
