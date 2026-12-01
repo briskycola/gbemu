@@ -6,6 +6,7 @@
 #include "Core/Video/PPU.hpp"
 #include "Frontend/Settings.hpp"
 #include "Frontend/SettingsDialog.hpp"
+#include "Frontend/TcpLinkCable.hpp"
 #include <QAudio>
 #include <QByteArray>
 #include <QElapsedTimer>
@@ -24,7 +25,9 @@ class QIODevice;
 class QMediaDevices;
 class QAction;
 class QAudioDevice;
+class QCloseEvent;
 class QKeyEvent;
+class QMenu;
 class QTimer;
 
 namespace mainwindow
@@ -32,11 +35,13 @@ namespace mainwindow
     static constexpr size_t MINIMUM_ROM_SIZE      = 0x150;
     static constexpr uint8_t AUDIO_CHANNELS       = 2;
     static constexpr int MAX_QUEUED_AUDIO_BYTES   = apu::AUDIO_SAMPLE_RATE / 10 * AUDIO_CHANNELS * sizeof(int16_t);
+    // A wait for the other player this long is mentioned on the screen
+    static constexpr int LINK_WAIT_MILLISECONDS   = 1000;
     // A DMG/CGB frame is 70224 T-cycles at a 4194304 Hz clock: about 59.73 Hz.
 }
 
 // The application window: menus, ROM loading, frame timing and audio output.
-class MainWindow final : public QMainWindow, private VBlankListener, private SettingsApplier
+class MainWindow final : public QMainWindow, private VBlankListener, private SettingsApplier, private LinkListener
 {
     private:
         ScreenWidget *screen;
@@ -56,6 +61,17 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
         QElapsedTimer frameClock;
         qint64 nextFrameDeadline = 0;
         std::vector<int16_t> pendingAudio;
+
+        // The link cable. It stays connected while games come and go.
+        std::unique_ptr<TcpLinkCable> link;
+        QAction *linkStatusAction;
+        QAction *hostAction;
+        QAction *joinAction;
+        QAction *unplugAction;
+        bool pausedByPartner = false;
+        bool runningFrame = false;
+        QElapsedTimer linkWait;
+        bool linkWaitShown = false;
 
         static std::string getSaveFilename(const std::string &filename);
         static bool fileExists(const std::string &filename);
@@ -85,9 +101,31 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
         void openEmulationSettings();
         void resizeToSettingsScale();
         void showSerialWindow();
+        // File > Close ROM, after asking if the link cable is in use
+        void askToCloseROM();
+        void pauseToggled(bool paused);
+        // Link > Disconnect, after asking
+        void askToUnplug();
         // Like switching the console off and on: the save is kept and the
         // BIOS runs again. Returns whether it did.
         bool resetGame();
+        // Shows, plays and times a frame that was run to its end
+        void finishFrame(bool fastForwarding);
+
+        void setUpLink(QMenu *menu);
+        void hostLink();
+        void joinLink();
+        // LinkListener
+        void linkStateChanged(const QString &message) override;
+        void partnerChanged() override;
+        void partnerPaused(bool paused) override;
+        // Lets a game waiting on the other player go on
+        void linkDataReceived() override;
+        void updateLinkMenu();
+        // A message over the picture, even with no game open
+        void showLinkMessage(const QString &message);
+        // Asks before something that would cut off an exchange between the games
+        bool confirmUnplug();
 
         // Opens the Settings window on the given page
         void openSettings(SettingsDialog::Page page);
@@ -101,6 +139,7 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
 
     protected:
         void keyPressEvent(QKeyEvent *event) override;
+        void closeEvent(QCloseEvent *event) override;
 
     public:
         explicit MainWindow(QWidget *parent = nullptr);
