@@ -28,6 +28,15 @@ struct Instruction
     std::string text;   // Such as "ld a, [$C000]". An opcode the CPU doesn't have is "db $D3".
 };
 
+// Gives the label of an address, for the disassembly to show instead of it
+class AddressLabels
+{
+    public:
+        virtual ~AddressLabels() = default;
+        // The label of an address, or "" if it has none
+        virtual std::string labelAt(uint16_t address) const = 0;
+};
+
 class Disassembler
 {
     public:
@@ -36,8 +45,13 @@ class Disassembler
         static uint8_t length(uint8_t opcode);
 
         // The instruction at address, given the bytes there. Bytes past its
-        // length are ignored. Relative jumps show where they go.
-        static Instruction disassemble(uint16_t address, const std::array<uint8_t, debugger::MAX_INSTRUCTION_LENGTH> &bytes);
+        // length are ignored. Relative jumps show where they go. With labels,
+        // addresses the instruction jumps to, calls or reads and
+        // writes show as their labels: "call Main", "ld a, [wLives]". Other
+        // 16-bit numbers stay numbers, since "ld hl, $C000" may not be an
+        // address at all.
+        static Instruction disassemble(uint16_t address, const std::array<uint8_t, debugger::MAX_INSTRUCTION_LENGTH> &bytes,
+                                       const AddressLabels *labels = nullptr);
 
         // Whether an opcode calls a subroutine (CALL, conditional or not, and
         // RST), which returns to the instruction after it
