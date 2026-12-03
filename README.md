@@ -18,6 +18,7 @@ and Super Game Boy components.
 - Audio settings: output device, volume, and mute
 - Remappable keyboard controls
 - Pause, reset, and fast-forward
+- A debugger with breakpoints, stepping, and views of the code, registers, memory, and stack
 
 Emulation coverage is still evolving, so compatibility varies by game.
 
@@ -117,6 +118,26 @@ and gbemu prints nothing to it.
 **View > Serial** opens a window with the bytes the game sends through the serial port (the link
 cable). Test ROMs, such as Blargg's, print their results there.
 
+### Debugger
+
+**View > Debugger** (F12) opens the CPU debugger, laid out like BGB's: the disassembly (in RGBDS
+syntax) top left, the registers top right, memory bottom left, and the stack bottom right. While
+it is paused, registers can be changed, and memory can be changed at any time by typing hex
+digits over a byte. Clicking the left edge of the disassembly toggles a breakpoint, and
+double-clicking a stack entry shows that address. Breakpoints stay set when the window is closed;
+closing it while paused lets the game go on.
+
+| Key (in the debugger) | Command |
+| --- | --- |
+| F9 | Run |
+| Esc | Break: pause before the next instruction |
+| F7 | Step into |
+| F8 | Step over a call |
+| Shift+F8 | Step out of the current subroutine |
+| F4 | Run to the cursor |
+| F2 | Toggle a breakpoint at the cursor |
+| Ctrl+G | Go to an address |
+
 ### Keyboard controls
 
 The default keys are below. To change them, open the **Input** page in Settings, click a button,
@@ -136,7 +157,8 @@ When the cartridge has battery-backed RAM, the emulator stores it in a
 
 ## Project layout
 
-- `Source/` — `Core/` holds the emulator (no Qt), `Frontend/` the Qt application, and `Main.cpp` starts it
+- `Source/` — `Core/` holds the emulator (no Qt), `Debugger/` the debugger's breakpoints, stepping
+  and disassembler (no Qt), `Frontend/` the Qt application, and `Main.cpp` starts it
 - `BUILD_LINUX.md` and `BUILD_WINDOWS.md` — build instructions
 - `CMakeLists.txt` — build configuration
 - `cmake/` — CMake helpers: `VcpkgSetup.cmake` gets Qt from Visual Studio's vcpkg for MSVC builds,

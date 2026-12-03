@@ -4,6 +4,7 @@
 #include "Core/Common/Common.hpp"
 #include "Core/Emulator.hpp"
 #include "Core/Video/PPU.hpp"
+#include "Frontend/Debugger/DebuggerWindow.hpp"
 #include "Frontend/Settings.hpp"
 #include "Frontend/SettingsDialog.hpp"
 #include "Frontend/TcpLinkCable.hpp"
@@ -41,11 +42,13 @@ namespace mainwindow
 }
 
 // The application window: menus, ROM loading, frame timing and audio output.
-class MainWindow final : public QMainWindow, private VBlankListener, private SettingsApplier, private LinkListener
+class MainWindow final : public QMainWindow, private VBlankListener, private SettingsApplier,
+                         private DebuggerWindowListener, private LinkListener
 {
     private:
         ScreenWidget *screen;
         SerialWindow *serialWindow;
+        DebuggerWindow *debuggerWindow;
         QAction *fullScreenAction;
         QAction *pauseAction;
         QTimer *timer;
@@ -101,6 +104,7 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
         void openEmulationSettings();
         void resizeToSettingsScale();
         void showSerialWindow();
+        void showDebuggerWindow();
         // File > Close ROM, after asking if the link cable is in use
         void askToCloseROM();
         void pauseToggled(bool paused);
@@ -109,6 +113,9 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
         // Like switching the console off and on: the save is kept and the
         // BIOS runs again. Returns whether it did.
         bool resetGame();
+        // DebuggerWindowListener: a command lets the game go on, even if
+        // it was paused
+        void debuggerResumed() override;
         // Shows, plays and times a frame that was run to its end
         void finishFrame(bool fastForwarding);
 
