@@ -71,6 +71,7 @@ Cycles CPU::tick()
     }
 
     const uint16_t opcodePC = pc.getValue();
+    if (emulator.debugHooks && pauseBefore(opcodePC)) return Cycles(0);
     const uint8_t opcode = getByteFromPC();
     Cycles cycles = executeOpcode(opcode, opcodePC);
 
@@ -84,6 +85,55 @@ Cycles CPU::tick()
     }
 
     return cycles;
+}
+
+bool CPU::pauseBefore(uint16_t address)
+{
+    const bool resumed = resuming && address == resumePC;
+    resuming = false;
+    if (resumed || !emulator.debugHooks->beforeInstruction(address)) return false;
+
+    pausedForDebugger = true;
+    resuming = true;
+    resumePC = address;
+    return true;
+}
+
+bool CPU::takePause()
+{
+    const bool paused = pausedForDebugger;
+    pausedForDebugger = false;
+    return paused;
+}
+
+CPUState CPU::getState() const
+{
+    CPUState state;
+    state.a = a.getValue(); state.f = f.getValue();
+    state.b = b.getValue(); state.c = c.getValue();
+    state.d = d.getValue(); state.e = e.getValue();
+    state.h = h.getValue(); state.l = l.getValue();
+    state.sp = sp.getValue();
+    state.pc = pc.getValue();
+    state.ime = isInterruptEnabled;
+    state.halted = isHalted;
+    state.stopped = isStopped;
+    return state;
+}
+
+void CPU::setState(const CPUState &state)
+{
+    a.set(state.a); f.set(state.f); // F keeps only its 4 flag bits
+    b.set(state.b); c.set(state.c);
+    d.set(state.d); e.set(state.e);
+    h.set(state.h); l.set(state.l);
+    sp.set(state.sp);
+    pc.set(state.pc);
+    // Setting IME directly overrides an EI still waiting to take effect
+    isInterruptEnabled = state.ime;
+    imeEnableDelay = 0;
+    isHalted = state.halted;
+    isStopped = state.stopped;
 }
 
 // Interrupts that are both requested (IF) and enabled (IE)
@@ -126,12 +176,19 @@ void CPU::dispatchInterrupt()
     }
 }
 
-uint8_t CPU::busRead(const Address &address, OAMCorruption kind)
+uint8_t CPU::readCycle(const Address &address, OAMCorruption kind)
 {
     emulator.advance(1);
     busCycles++;
     emulator.mmu.corruptOAM(address.getValue(), kind);
     return emulator.mmu.read(address);
+}
+
+uint8_t CPU::busRead(const Address &address, OAMCorruption kind)
+{
+    const uint8_t value = readCycle(address, kind);
+    if (emulator.debugHooks) emulator.debugHooks->onRead(address.getValue(), value);
+    return value;
 }
 
 void CPU::busWrite(const Address &address, uint8_t value)
@@ -143,6 +200,7 @@ void CPU::busWrite(const Address &address, uint8_t value)
     {
         emulator.timer.tickAhead(timer::TAC_WRITE_CLOCKS);
         emulator.mmu.write(address, value);
+        if (emulator.debugHooks) emulator.debugHooks->onWrite(address.getValue(), value);
         emulator.advance(1);
         busCycles++;
         return;
@@ -156,6 +214,7 @@ void CPU::busWrite(const Address &address, uint8_t value)
     {
         emulator.ppu.tickAhead(ppuDots);
         emulator.mmu.write(address, value);
+        if (emulator.debugHooks) emulator.debugHooks->onWrite(address.getValue(), value);
         emulator.advance(1);
         busCycles++;
         return;
@@ -165,6 +224,7 @@ void CPU::busWrite(const Address &address, uint8_t value)
     busCycles++;
     emulator.mmu.corruptOAM(address.getValue(), OAMCorruption::Write);
     emulator.mmu.write(address, value);
+    if (emulator.debugHooks) emulator.debugHooks->onWrite(address.getValue(), value);
 }
 
 void CPU::internalCycle()
@@ -190,7 +250,7 @@ uint32_t CPU::takeBusCycles()
 
 uint8_t CPU::getByteFromPC()
 {
-    uint8_t byte = busRead(Address(pc));
+    uint8_t byte = readCycle(Address(pc));
     if (haltBug)
     {
         haltBug = false;

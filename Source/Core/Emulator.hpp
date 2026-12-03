@@ -9,6 +9,7 @@
 #include "Core/Video/PPU.hpp"
 #include "Core/Audio/APU.hpp"
 #include "Core/SGB/SGB.hpp"
+#include "Core/Debug/DebugHooks.hpp"
 #include <memory>
 
 // Which console to emulate. Automatic runs Game Boy Color games as a Game Boy
@@ -42,6 +43,9 @@ enum class RunResult
     WaitingForLink,
     // A link cable transfer was answered. Send the answer, then call it again.
     LinkAnswered,
+    // The debugger paused before an instruction. Calling it again goes on
+    // from there.
+    Paused,
 };
 
 class Emulator
@@ -55,6 +59,7 @@ class Emulator
         // https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch
         uint64_t linkClock = 0;
         LinkCable *linkCable = nullptr;
+        DebugHooks *debugHooks = nullptr;
         // The frame being run, which a link cable can interrupt
         bool frameInProgress = false;
         bool frameDrawn = false;
@@ -131,7 +136,24 @@ class Emulator
         // https://gbdev.io/pandocs/SGB_Functions.html#sgb-clock-speed
         void connectLinkCable(LinkCable *cable);
 
-        // Runs to the end of the frame, or until the link cable interrupts it
+        // Attaches a debugger, or detaches it (nullptr). See DebugHooks.hpp.
+        void attachDebugger(DebugHooks *hooks) { debugHooks = hooks; }
+
+        CPUState getCPUState() const;
+        void setCPUState(const CPUState &state);
+
+        // Reads a byte the way the CPU would, but even where the PPU or OAM DMA
+        // would block it, and without the cycle a read takes. Nothing changes.
+        uint8_t peek(uint16_t address) const;
+        // Writes a byte the way the CPU would, but even where the PPU or OAM
+        // DMA would block it, and without the cycle a write takes. Like a CPU
+        // write, it has the write's effects: an address in ROM goes to the
+        // cartridge's controller, and a write to an I/O register does what
+        // that register does.
+        void poke(uint16_t address, uint8_t value);
+
+        // Runs to the end of the frame, or until the link cable or the
+        // debugger interrupts it
         RunResult runFrame(const std::function<void(const FrameBuffer&)> &vblankCallback);
 
         void buttonPressed(GBButton button);

@@ -2,6 +2,7 @@
 
 #include "Core/Common/Address.hpp"
 #include "Core/Common/Register.hpp"
+#include "Core/Debug/DebugHooks.hpp"
 #include "Core/Memory/MMU.hpp"
 #include <cstdint>
 
@@ -80,6 +81,15 @@ class CPU
         uint8_t imeEnableDelay = 0;
         bool branchTaken = false;
 
+        // The debugger paused before the instruction at resumePC. The next
+        // instruction there runs without asking it again.
+        bool pausedForDebugger = false;
+        bool resuming = false;
+        uint16_t resumePC = 0;
+
+        // Asks the debugger whether to pause before the instruction at address
+        bool pauseBefore(uint16_t address);
+
         // CPU Registers
         ByteRegister a, b, c, d, e, h, l;
 
@@ -120,6 +130,9 @@ class CPU
         // instruction instead of all of them at its start.
         uint8_t busRead(const Address &address, OAMCorruption kind = OAMCorruption::Read);
         void busWrite(const Address &address, uint8_t value);
+
+        // A bus read without telling the debugger, for fetching instructions
+        uint8_t readCycle(const Address &address, OAMCorruption kind = OAMCorruption::Read);
 
         // A cycle where the 16-bit increment/decrement unit works on an
         // address without a memory access (INC rr, DEC rr, SP before a push)
@@ -405,6 +418,13 @@ class CPU
         Cycles tick();
         bool stopped() const { return isStopped; }
         bool halted() const { return isHalted; }
+
+        // Whether the last tick() paused for the debugger instead of running
+        // anything. Clears it.
+        bool takePause();
+
+        CPUState getState() const;
+        void setState(const CPUState &state);
 
         // Returns how many cycles of the last tick() were already advanced
         // by bus accesses, and resets the count

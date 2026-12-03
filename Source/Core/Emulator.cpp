@@ -139,8 +139,9 @@ void Emulator::connectLinkCable(LinkCable *cable)
 }
 
 // Runs one frame, or the rest of one. Where a transfer has to wait for the
-// other Game Boy, this returns in the middle of the frame rather than block the
-// window, and the next call goes on from the same instruction. The members
+// other Game Boy, or the debugger pauses, this returns in the middle of the
+// frame rather than block the window, and the next call goes on from the same
+// instruction. The members
 // frameInProgress, frameDrawn, frameStartCycles and frameBudget remember where.
 //
 // The cable is looked at between instructions. The write to SC that starts a
@@ -175,9 +176,30 @@ RunResult Emulator::runFrame(const std::function<void(const FrameBuffer&)> &vbla
             if (linkCable->waitingForReply() || linkCable->tooFarAhead()) return RunResult::WaitingForLink;
         }
         tick();
+        if (cpu.takePause()) return RunResult::Paused;
     }
     frameInProgress = false;
     return RunResult::FrameDone;
+}
+
+CPUState Emulator::getCPUState() const
+{
+    return cpu.getState();
+}
+
+void Emulator::setCPUState(const CPUState &state)
+{
+    cpu.setState(state);
+}
+
+uint8_t Emulator::peek(uint16_t address) const
+{
+    return mmu.read(address, true);
+}
+
+void Emulator::poke(uint16_t address, uint8_t value)
+{
+    mmu.write(address, value, true);
 }
 
 void Emulator::buttonPressed(GBButton button)

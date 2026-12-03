@@ -512,6 +512,8 @@ void MainWindow::runFrame()
                 case RunResult::FrameDone: again = !due && cable.hasIncoming(); break;
                 case RunResult::LinkAnswered: again = due; break;
                 case RunResult::WaitingForLink: again = false; break;
+                // Nothing attaches a debugger yet
+                case RunResult::Paused: again = false; break;
             }
 
             if (result != RunResult::WaitingForLink)
