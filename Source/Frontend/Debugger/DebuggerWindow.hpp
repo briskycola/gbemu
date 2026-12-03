@@ -33,11 +33,13 @@ namespace debugger_window
 //   F9        run                 Esc   break (pause before the next instruction)
 //   F7        step into           F8    step over
 //   Shift+F8  step out            F4    run to the cursor
-//   F2        toggle a breakpoint Ctrl+G go to an address
+//   F6        step frame          F2    toggle a breakpoint
+//   Ctrl+G    go to an address
 //
 // The main window runs the game. When the debugger pauses, the main window
 // calls showPause() and stops running frames; the commands here call the
-// onResume callback to let it run again. The debugger is only attached to the
+// onResume callback to let it run again. After each frame it calls
+// frameDone(), which is how stepping a frame knows where the frame ends. The debugger is only attached to the
 // emulator while this window is open or there are breakpoints, so otherwise
 // the game runs as fast as without it.
 class DebuggerWindow final : public QWidget
@@ -48,6 +50,8 @@ class DebuggerWindow final : public QWidget
         bool attached = false;
         bool open = false;
         bool paused = false;
+        // Step Frame is running: pause once this frame is done
+        bool frameStepPending = false;
         std::function<void()> onResume;
 
         DisassemblyView *disassembly;
@@ -62,6 +66,7 @@ class DebuggerWindow final : public QWidget
         QAction *stepIntoAction;
         QAction *stepOverAction;
         QAction *stepOutAction;
+        QAction *stepFrameAction;
         QAction *runToCursorAction;
         QAction *toggleBreakpointAction;
         QAction *goToAction;
@@ -91,6 +96,8 @@ class DebuggerWindow final : public QWidget
         void showPause();
         // Whether the CPU is paused in the debugger, so the game mustn't run
         bool isPaused() const { return paused; }
+        // The main window finished a frame, and played its sound
+        void frameDone();
 
         void setOnResume(std::function<void()> callback) { onResume = std::move(callback); }
 };

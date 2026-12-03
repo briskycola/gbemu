@@ -525,7 +525,11 @@ void MainWindow::runFrame()
             const RunResult result = emulator->runFrame(
                 [this](const FrameBuffer &buffer) { screen->updateFrame(buffer); });
             serialWindow->append(emulator->takeSerialOutput());
-            if (result == RunResult::FrameDone) finishFrame(fastForwarding);
+            if (result == RunResult::FrameDone)
+            {
+                finishFrame(fastForwarding);
+                debuggerWindow->frameDone();
+            }
 
             // Tell the other side how far this game is while that matters
             if (cable.inUse() && result != RunResult::LinkAnswered) cable.sendClock();

@@ -134,6 +134,7 @@ closing it while paused lets the game go on.
 | F7 | Step into |
 | F8 | Step over a call |
 | Shift+F8 | Step out of the current subroutine |
+| F6 | Step frame: run to the end of the frame, playing its sound (hold it for slow motion) |
 | F4 | Run to the cursor |
 | F2 | Toggle a breakpoint at the cursor |
 | Ctrl+G | Go to an address |
