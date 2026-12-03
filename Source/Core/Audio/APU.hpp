@@ -219,6 +219,7 @@ class APU
         void triggerNoise();
         void clockFrameSequencer();
         void clockLength();
+        static void clockSquareLength(SquareChannel &channel);
         void clockEnvelopes();
         void clockSweep();
         int calculateSweep(uint8_t sweepReg);
@@ -226,8 +227,11 @@ class APU
         void writeLengthEnable(LengthChannel &channel, uint8_t value);
         void reloadLengthOnTrigger(LengthChannel &channel, uint16_t maxLength);
         void clockOscillators();
+        void clockSquareOscillator(SquareChannel &channel);
         void accumulateSample();
         void emitSample();
+        // Scales a filtered output level to a 16-bit sample, clipping it
+        static int16_t toSample(double value);
         uint32_t squarePeriod(const SquareChannel &channel) const;
         uint32_t wavePeriod() const;
         uint32_t noisePeriod() const;

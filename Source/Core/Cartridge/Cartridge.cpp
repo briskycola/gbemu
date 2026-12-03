@@ -354,22 +354,23 @@ void MBC3::tick(uint32_t clocks)
 // https://gbdev.io/pandocs/MBC3.html#the-day-counter
 void MBC3::advanceSecond()
 {
-    // Each counter wraps within its bits, carrying only when it reaches its limit
-    const auto count = [](uint8_t &counter, uint8_t mask, uint8_t limit)
-    {
-        counter = static_cast<uint8_t>((counter + 1) & mask);
-        if (counter != limit) return false;
-        counter = 0;
-        return true;
-    };
-    if (!count(clock.seconds, cartridge::MBC3_SECONDS_MASK, cartridge::MBC3_SECONDS_WRAP)) return;
-    if (!count(clock.minutes, cartridge::MBC3_MINUTES_MASK, cartridge::MBC3_MINUTES_WRAP)) return;
-    if (!count(clock.hours, cartridge::MBC3_HOURS_MASK, cartridge::MBC3_HOURS_WRAP)) return;
+    if (!countUp(clock.seconds, cartridge::MBC3_SECONDS_MASK, cartridge::MBC3_SECONDS_WRAP)) return;
+    if (!countUp(clock.minutes, cartridge::MBC3_MINUTES_MASK, cartridge::MBC3_MINUTES_WRAP)) return;
+    if (!countUp(clock.hours, cartridge::MBC3_HOURS_MASK, cartridge::MBC3_HOURS_WRAP)) return;
     if (++clock.daysLow != 0) return;
     if (clock.daysHigh & cartridge::MBC3_DAY_HIGH_BIT)
         clock.daysHigh = static_cast<uint8_t>((clock.daysHigh & ~cartridge::MBC3_DAY_HIGH_BIT) | cartridge::MBC3_DAY_CARRY_BIT);
     else
         clock.daysHigh |= cartridge::MBC3_DAY_HIGH_BIT;
+}
+
+// Each counter wraps within its bits, carrying only when it reaches its limit
+bool MBC3::countUp(uint8_t &counter, uint8_t mask, uint8_t limit)
+{
+    counter = static_cast<uint8_t>((counter + 1) & mask);
+    if (counter != limit) return false;
+    counter = 0;
+    return true;
 }
 
 uint64_t MBC3::readLittleEndian(const std::vector<uint8_t> &data, size_t offset, size_t bytes)

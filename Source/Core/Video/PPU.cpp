@@ -169,12 +169,13 @@ void PPU::scanOAM()
         const int32_t top = static_cast<int32_t>(emulator.mmu.read(Address(mmu::OAM_ADDRESS_START + i * ppu::SPRITE_BYTES + ppu::OAM_SPRITE_Y_BYTE), true)) - ppu::SPRITE_Y_OFFSET;
         if (currentLine >= top && currentLine < top + height) lineObjects[lineObjectCount++] = i;
     }
-    const auto objectX = [this](uint8_t index)
-    {
-        return emulator.mmu.read(Address(mmu::OAM_ADDRESS_START + index * ppu::SPRITE_BYTES + ppu::OAM_SPRITE_X_BYTE), true);
-    };
     std::stable_sort(lineObjects.begin(), lineObjects.begin() + lineObjectCount,
-        [&](uint8_t a, uint8_t b) { return objectX(a) < objectX(b); });
+        [this](uint8_t a, uint8_t b) { return objectX(a) < objectX(b); });
+}
+
+uint8_t PPU::objectX(uint8_t index) const
+{
+    return emulator.mmu.read(Address(mmu::OAM_ADDRESS_START + index * ppu::SPRITE_BYTES + ppu::OAM_SPRITE_X_BYTE), true);
 }
 
 // Starts drawing a line. At the start of mode 3 both FIFOs are cleared, and
@@ -1088,15 +1089,19 @@ bool PPU::displayEnabled() const { return checkBit(controlByte, ppu::LCDC_DISPLA
 bool PPU::cpuCanAccessVRAM() const
 {
     if (!displayEnabled()) return true;
-    const auto shownMode = static_cast<VideoMode>(lcdStatus.getValue() & ppu::STAT_MODE_MASK);
+    const VideoMode shownMode = static_cast<VideoMode>(lcdStatus.getValue() & ppu::STAT_MODE_MASK);
     return currentMode != VideoMode::AccessVRAM && shownMode != VideoMode::AccessVRAM;
 }
 
 bool PPU::cpuCanAccessOAM() const
 {
     if (!displayEnabled()) return true;
-    const auto blocks = [](VideoMode mode) { return mode == VideoMode::AccessOAM || mode == VideoMode::AccessVRAM; };
-    return !blocks(currentMode) && !blocks(static_cast<VideoMode>(lcdStatus.getValue() & ppu::STAT_MODE_MASK));
+    return !blocksOAM(currentMode) && !blocksOAM(static_cast<VideoMode>(lcdStatus.getValue() & ppu::STAT_MODE_MASK));
+}
+
+bool PPU::blocksOAM(VideoMode mode)
+{
+    return mode == VideoMode::AccessOAM || mode == VideoMode::AccessVRAM;
 }
 
 // Writes follow the mode STAT shows. One exception: in the M-cycle where the
@@ -1111,7 +1116,7 @@ bool PPU::cpuCanWriteVRAM() const
 bool PPU::cpuCanWriteOAM() const
 {
     if (!displayEnabled()) return true;
-    const auto shownMode = static_cast<VideoMode>(lcdStatus.getValue() & ppu::STAT_MODE_MASK);
+    const VideoMode shownMode = static_cast<VideoMode>(lcdStatus.getValue() & ppu::STAT_MODE_MASK);
     if (shownMode == VideoMode::AccessVRAM) return false;
     return shownMode != VideoMode::AccessOAM || currentMode == VideoMode::AccessVRAM;
 }

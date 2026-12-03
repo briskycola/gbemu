@@ -57,7 +57,7 @@ std::string cartridgeTypeName(uint8_t type)
         {0xFE, "HuC3"},
         {0xFF, "HuC1+RAM+BATTERY"},
     };
-    const auto found = NAMES.find(type);
+    const std::map<uint8_t, std::string>::const_iterator found = NAMES.find(type);
     return found == NAMES.end() ? std::string() : found->second;
 }
 
@@ -105,7 +105,7 @@ bool cartridgeHasRumble(uint8_t type)
 std::string getTitleFromCartridge(const std::vector<uint8_t> &rom)
 {
     const bool hasCGBFlag = (rom[cartridge::CGB_FLAG_START_ADDRESS] & cartridge::CGB_SUPPORT_FLAG) != 0;
-    const auto manufacturerCode = rom.begin() + cartridge::MANUFACTURER_CODE_START_ADDRESS;
+    const std::vector<uint8_t>::const_iterator manufacturerCode = rom.begin() + cartridge::MANUFACTURER_CODE_START_ADDRESS;
     const bool hasManufacturerCode = hasCGBFlag && std::all_of(
         manufacturerCode, manufacturerCode + cartridge::MANUFACTURER_CODE_LENGTH,
         [](uint8_t character) { return (character >= 'A' && character <= 'Z') || (character >= '0' && character <= '9'); });
@@ -113,7 +113,7 @@ std::string getTitleFromCartridge(const std::vector<uint8_t> &rom)
     const size_t length = hasManufacturerCode ? cartridge::TITLE_LENGTH_WITH_MANUFACTURER_CODE
                         : hasCGBFlag ? cartridge::TITLE_LENGTH_WITH_CGB_FLAG
                         : cartridge::TITLE_LENGTH;
-    const auto start = rom.begin() + cartridge::TITLE_START_ADDRESS;
+    const std::vector<uint8_t>::const_iterator start = rom.begin() + cartridge::TITLE_START_ADDRESS;
     return std::string(start, std::find(start, start + length, 0));
 }
 

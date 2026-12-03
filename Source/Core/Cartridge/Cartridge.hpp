@@ -252,6 +252,9 @@ class MBC3 : public Cartridge
         uint32_t clocksIntoSecond = 0;
 
         void advanceSecond();
+        // Counts up a clock counter that wraps within mask. Returns whether it
+        // reached limit, which sets it to 0 and carries into the next counter.
+        static bool countUp(uint8_t &counter, uint8_t mask, uint8_t limit);
         void loadClock(const std::vector<uint8_t> &footer);
         static uint8_t clockRegisterValue(const Clock &registers, uint8_t select);
         static void setClockRegister(Clock &registers, uint8_t select, uint8_t value);

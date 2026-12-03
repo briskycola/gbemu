@@ -81,24 +81,9 @@ QWidget* SettingsDialog::createBIOSPage(const Settings &settings)
     QWidget *page = new QWidget(this);
     QGridLayout *grid = new QGridLayout(page);
 
-    // One row per boot ROM: label, path, Browse button
-    const auto addRow = [this, grid](int row, const QString &label, const QString &path, Console console)
-    {
-        QLineEdit *edit = new QLineEdit(QDir::toNativeSeparators(path));
-        edit->setPlaceholderText(tr("No file chosen"));
-        QPushButton *browse = new QPushButton(tr("Browse"));
-        connect(browse, &QPushButton::clicked, this, [this, edit, console]
-            {
-                browseForBootROM(edit, console);
-            });
-        grid->addWidget(new QLabel(label), row, 0);
-        grid->addWidget(edit, row, 1);
-        grid->addWidget(browse, row, 2);
-        return edit;
-    };
-    gameBoyBootROMEdit = addRow(0, tr("GB BIOS file:"), settings.gameBoyBootROM, Console::GameBoy);
-    gameBoyColorBootROMEdit = addRow(1, tr("GBC BIOS file:"), settings.gameBoyColorBootROM, Console::GameBoyColor);
-    superGameBoyBootROMEdit = addRow(2, tr("SGB BIOS file:"), settings.superGameBoyBootROM, Console::SuperGameBoy);
+    gameBoyBootROMEdit = addBootROMRow(grid, 0, tr("GB BIOS file:"), settings.gameBoyBootROM, Console::GameBoy);
+    gameBoyColorBootROMEdit = addBootROMRow(grid, 1, tr("GBC BIOS file:"), settings.gameBoyColorBootROM, Console::GameBoyColor);
+    superGameBoyBootROMEdit = addBootROMRow(grid, 2, tr("SGB BIOS file:"), settings.superGameBoyBootROM, Console::SuperGameBoy);
 
     QLabel *note = new QLabel(tr("gbemu does not include any BIOS. Every game starts by running the "
                                  "BIOS of the console it is emulated on, so choose your own dumps: "
@@ -109,6 +94,22 @@ QWidget* SettingsDialog::createBIOSPage(const Settings &settings)
     grid->addWidget(note, 3, 1, 1, 2);
     grid->setRowStretch(4, 1);
     return page;
+}
+
+QLineEdit *SettingsDialog::addBootROMRow(QGridLayout *grid, int row, const QString &label, const QString &path,
+                                         Console console)
+{
+    QLineEdit *edit = new QLineEdit(QDir::toNativeSeparators(path));
+    edit->setPlaceholderText(tr("No file chosen"));
+    QPushButton *browse = new QPushButton(tr("Browse"));
+    connect(browse, &QPushButton::clicked, this, [this, edit, console]
+        {
+            browseForBootROM(edit, console);
+        });
+    grid->addWidget(new QLabel(label), row, 0);
+    grid->addWidget(edit, row, 1);
+    grid->addWidget(browse, row, 2);
+    return edit;
 }
 
 QWidget* SettingsDialog::createEmulationPage(const Settings &settings)
@@ -212,9 +213,9 @@ QWidget* SettingsDialog::createAudioPage(const Settings &settings)
     volumeSlider->setValue(settings.volume);
     QLabel *volumeLabel = new QLabel;
     volumeLabel->setMinimumWidth(volumeLabel->fontMetrics().horizontalAdvance(QStringLiteral("100%")));
-    const auto showVolume = [volumeLabel](int volume) { volumeLabel->setText(QStringLiteral("%1%").arg(volume)); };
-    showVolume(settings.volume);
-    connect(volumeSlider, &QSlider::valueChanged, volumeLabel, showVolume);
+    volumeLabel->setText(volumeText(settings.volume));
+    connect(volumeSlider, &QSlider::valueChanged, volumeLabel,
+            [volumeLabel](int volume) { volumeLabel->setText(volumeText(volume)); });
     QHBoxLayout *volumeRow = new QHBoxLayout;
     volumeRow->addWidget(volumeSlider, 1);
     volumeRow->addWidget(volumeLabel);
@@ -274,6 +275,27 @@ QWidget* SettingsDialog::createInputPage(const Settings &settings)
 std::array<QString, input::BUTTON_COUNT> SettingsDialog::buttonNames()
 {
     return {tr("Up"), tr("Down"), tr("Left"), tr("Right"), tr("A"), tr("B"), tr("Select"), tr("Start")};
+}
+
+bool SettingsDialog::checkBootROM(const QString &path, const QString &name, size_t expectedSize)
+{
+    if (path.isEmpty()) return true;
+    const QFileInfo file(path);
+    QString problem;
+    if (!file.isFile()) problem = tr("The file does not exist.");
+    else if (static_cast<size_t>(file.size()) != expectedSize)
+        problem = tr("It should be %1 bytes, but it is %2 bytes.").arg(expectedSize).arg(file.size());
+    if (problem.isEmpty()) return true;
+
+    showPage(Page::BIOS);
+    QMessageBox::warning(this, tr("Settings"), tr("%1 is not a usable %2 BIOS.\n\n%3")
+        .arg(QDir::toNativeSeparators(path), name, problem));
+    return false;
+}
+
+QString SettingsDialog::volumeText(int volume)
+{
+    return QStringLiteral("%1%").arg(volume);
 }
 
 bool SettingsDialog::checkButtonKeys(const Settings &edited)
@@ -360,26 +382,9 @@ bool SettingsDialog::applyChanges()
 {
     const Settings edited = editedSettings();
 
-    // An empty path is fine (gbemu asks for it when a game needs it),
-    // but a chosen file has to exist and be a BIOS of the right size
-    const auto check = [this](const QString &path, const QString &name, size_t expectedSize)
-    {
-        if (path.isEmpty()) return true;
-        const QFileInfo file(path);
-        QString problem;
-        if (!file.isFile()) problem = tr("The file does not exist.");
-        else if (static_cast<size_t>(file.size()) != expectedSize)
-            problem = tr("It should be %1 bytes, but it is %2 bytes.").arg(expectedSize).arg(file.size());
-        if (problem.isEmpty()) return true;
-
-        showPage(Page::BIOS);
-        QMessageBox::warning(this, tr("Settings"), tr("%1 is not a usable %2 BIOS.\n\n%3")
-            .arg(QDir::toNativeSeparators(path), name, problem));
-        return false;
-    };
-    if (!check(edited.gameBoyBootROM, tr("Game Boy"), mmu::DMG_BOOT_ROM_SIZE)) return false;
-    if (!check(edited.gameBoyColorBootROM, tr("Game Boy Color"), mmu::CGB_BOOT_ROM_SIZE)) return false;
-    if (!check(edited.superGameBoyBootROM, tr("Super Game Boy"), mmu::DMG_BOOT_ROM_SIZE)) return false;
+    if (!checkBootROM(edited.gameBoyBootROM, tr("Game Boy"), mmu::DMG_BOOT_ROM_SIZE)) return false;
+    if (!checkBootROM(edited.gameBoyColorBootROM, tr("Game Boy Color"), mmu::CGB_BOOT_ROM_SIZE)) return false;
+    if (!checkBootROM(edited.superGameBoyBootROM, tr("Super Game Boy"), mmu::DMG_BOOT_ROM_SIZE)) return false;
     if (!checkButtonKeys(edited)) return false;
 
     return apply(edited);

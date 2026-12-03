@@ -336,6 +336,10 @@ class PPU
         void startLYCompare();
         void checkWindowYTrigger();
         void scanOAM();
+        // The X position of an object in OAM
+        uint8_t objectX(uint8_t index) const;
+        // Whether a mode keeps the CPU out of OAM
+        static bool blocksOAM(VideoMode mode);
         void startMode3(uint32_t lineLength, uint32_t mode3Start);
         void runMode3();
         bool stepMode3();

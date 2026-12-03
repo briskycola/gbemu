@@ -129,7 +129,7 @@ QJsonObject Settings::toJson() const
 
 int Settings::nameIndex(const QString &name, const std::vector<QString> &names, int fallback)
 {
-    const auto found = std::find(names.begin(), names.end(), name);
+    const std::vector<QString>::const_iterator found = std::find(names.begin(), names.end(), name);
     return found == names.end() ? fallback : static_cast<int>(found - names.begin());
 }
 

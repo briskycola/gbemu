@@ -8,6 +8,7 @@
 class KeyBindingButton;
 class QCheckBox;
 class QComboBox;
+class QGridLayout;
 class QLineEdit;
 class QListWidget;
 class QSlider;
@@ -55,6 +56,9 @@ class SettingsDialog final : public QDialog
         KeyBindingButton *fastForwardKeyButton;
 
         QWidget* createBIOSPage(const Settings &settings);
+        // Adds a boot ROM's row to the BIOS page: label, path, Browse button.
+        // Returns the path's edit box.
+        QLineEdit *addBootROMRow(QGridLayout *grid, int row, const QString &label, const QString &path, Console console);
         QWidget* createEmulationPage(const Settings &settings);
         QWidget* createVideoPage(const Settings &settings);
         QWidget* createAudioPage(const Settings &settings);
@@ -66,6 +70,14 @@ class SettingsDialog final : public QDialog
         // Explains which buttons (or the fast-forward key) share a key, if
         // any. Returns whether each has a key of its own.
         bool checkButtonKeys(const Settings &edited);
+
+        // An empty path is fine (gbemu asks for it when a game needs it), but
+        // a chosen file has to exist and be a BIOS of the right size.
+        // Explains what is wrong, if anything. Returns whether it is usable.
+        bool checkBootROM(const QString &path, const QString &name, size_t expectedSize);
+
+        // The volume as the Audio page shows it
+        static QString volumeText(int volume);
 
         // Lists "System default" and every connected output, selecting the
         // device with the given ID. A chosen device that is unplugged stays

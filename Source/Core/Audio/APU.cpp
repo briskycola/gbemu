@@ -175,15 +175,16 @@ void APU::reloadLengthOnTrigger(LengthChannel &channel, uint16_t maxLength)
 
 void APU::clockLength()
 {
-    auto clockSquare = [](SquareChannel &channel)
-    {
-        if (channel.lengthEnabled && channel.length > 0 && --channel.length == 0)
-            channel.enabled = false;
-    };
-    clockSquare(square1);
-    clockSquare(square2);
+    clockSquareLength(square1);
+    clockSquareLength(square2);
     if (wave.lengthEnabled && wave.length > 0 && --wave.length == 0) wave.enabled = false;
     if (noise.lengthEnabled && noise.length > 0 && --noise.length == 0) noise.enabled = false;
+}
+
+void APU::clockSquareLength(SquareChannel &channel)
+{
+    if (channel.lengthEnabled && channel.length > 0 && --channel.length == 0)
+        channel.enabled = false;
 }
 
 void APU::clockEnvelopes()
@@ -246,21 +247,22 @@ void APU::clockFrameSequencer()
     frameSequencerStep = (frameSequencerStep + 1) & apu::FRAME_SEQUENCER_STEP_MASK;
 }
 
+void APU::clockSquareOscillator(SquareChannel &channel)
+{
+    if (!channel.enabled) return;
+    if (channel.timer > 0) channel.timer--;
+    if (channel.timer == 0)
+    {
+        channel.timer = squarePeriod(channel);
+        channel.dutyPosition = (channel.dutyPosition + 1) & apu::DUTY_STEP_MASK;
+        channel.firstStepSilent = false;
+    }
+}
+
 void APU::clockOscillators()
 {
-    auto clockSquare = [this](SquareChannel &channel)
-    {
-        if (!channel.enabled) return;
-        if (channel.timer > 0) channel.timer--;
-        if (channel.timer == 0)
-        {
-            channel.timer = squarePeriod(channel);
-            channel.dutyPosition = (channel.dutyPosition + 1) & apu::DUTY_STEP_MASK;
-            channel.firstStepSilent = false;
-        }
-    };
-    clockSquare(square1);
-    clockSquare(square2);
+    clockSquareOscillator(square1);
+    clockSquareOscillator(square2);
 
     if (wave.enabled)
     {
@@ -400,18 +402,19 @@ void APU::emitSample()
         capacitorRight = right - filteredRight * charge;
     }
 
-    const auto toSample = [](double value)
-    {
-        const double scaled = value * apu::OUTPUT_SCALE;
-        return static_cast<int16_t>(std::max<double>(std::numeric_limits<int16_t>::min(),
-                                                     std::min<double>(std::numeric_limits<int16_t>::max(), scaled)));
-    };
     samples.push_back(toSample(filteredLeft));
     samples.push_back(toSample(filteredRight));
     sampleLeftAccumulator = 0;
     sampleRightAccumulator = 0;
     sampleCycleCount = 0;
     anyDACOn = false;
+}
+
+int16_t APU::toSample(double value)
+{
+    const double scaled = value * apu::OUTPUT_SCALE;
+    return static_cast<int16_t>(std::max<double>(std::numeric_limits<int16_t>::min(),
+                                                 std::min<double>(std::numeric_limits<int16_t>::max(), scaled)));
 }
 
 void APU::clockFrameSequencerFromDivider()

@@ -15,7 +15,7 @@ Console Emulator::consoleFor(const std::vector<uint8_t> &cartridgeData, Hardware
         case HardwareModel::SuperGameBoy: return Console::SuperGameBoy;
         case HardwareModel::Automatic: break;
     }
-    const auto info = getInfo(cartridgeData);
+    const std::unique_ptr<CartridgeInfo> info = getInfo(cartridgeData);
     if (info->supportsCGB) return Console::GameBoyColor;
     return info->supportsSGB ? Console::SuperGameBoy : Console::GameBoy;
 }

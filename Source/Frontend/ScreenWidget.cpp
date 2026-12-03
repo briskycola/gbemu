@@ -11,7 +11,8 @@
 
 bool ScreenWidget::tryToGetGBButton(int key, GBButton &button) const
 {
-    const auto found = std::find(buttonKeys.begin(), buttonKeys.end(), KeyBindingButton::normalizedKey(key));
+    const std::array<int, input::BUTTON_COUNT>::const_iterator found =
+        std::find(buttonKeys.begin(), buttonKeys.end(), KeyBindingButton::normalizedKey(key));
     if (found == buttonKeys.end()) return false;
     button = static_cast<GBButton>(found - buttonKeys.begin());
     return true;
@@ -212,7 +213,7 @@ void ScreenWidget::updateFrame(const FrameBuffer &buffer)
     if (image.size() != size) image = QImage(size, QImage::Format_RGBA8888);
     for (uint32_t y = 0; y < height; y++)
     {
-        auto *row = image.scanLine(static_cast<int>(y));
+        uchar *row = image.scanLine(static_cast<int>(y));
         for (uint32_t x = 0; x < width; x++)
         {
             const uint32_t rgb = recolorShades
