@@ -50,11 +50,17 @@ file(GLOB_RECURSE CORE_FILES CONFIGURE_DEPENDS Source/Core/*.cpp)
 add_library(gbemu_core STATIC ${CORE_FILES})
 target_include_directories(gbemu_core PUBLIC Source)
 
+# The debugger: breakpoints, stepping and disassembly, on top of the core's
+# DebugHooks. Like the core, it doesn't use Qt.
+file(GLOB_RECURSE DEBUGGER_FILES CONFIGURE_DEPENDS Source/Debugger/*.cpp)
+add_library(gbemu_debugger STATIC ${DEBUGGER_FILES})
+target_link_libraries(gbemu_debugger PUBLIC gbemu_core)
+
 # The Qt application. WIN32 makes it a Windows GUI program, so it doesn't open
 # a console window; other platforms ignore it.
 file(GLOB FRONTEND_FILES CONFIGURE_DEPENDS Source/Frontend/*.cpp)
 add_executable(gbemu WIN32 Source/Main.cpp ${FRONTEND_FILES})
-target_link_libraries(gbemu PRIVATE gbemu_core Qt6::Widgets Qt6::Multimedia Qt6::Network)
+target_link_libraries(gbemu PRIVATE gbemu_core gbemu_debugger Qt6::Widgets Qt6::Multimedia Qt6::Network)
 gbemu_deploy_qt(gbemu)
 
 # A Visual Studio solution starts gbemu when debugging, instead of ALL_BUILD
