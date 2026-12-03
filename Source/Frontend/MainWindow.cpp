@@ -3,6 +3,7 @@
 #include "Core/IO/LinkCable.hpp"
 #include "Core/Common/File.hpp"
 #include "Core/Video/FrameBuffer.hpp"
+#include "Frontend/Debugger/DebuggerWindow.hpp"
 #include "Frontend/ScreenWidget.hpp"
 #include "Frontend/SerialWindow.hpp"
 #include "Frontend/TcpLinkCable.hpp"
@@ -186,6 +187,21 @@ MainWindow::MainWindow(QWidget *parent)
             serialWindow->raise();
             serialWindow->activateWindow();
         });
+    debuggerWindow = new DebuggerWindow(this);
+    // A command in the debugger lets the game go on, even if it was paused
+    debuggerWindow->setOnResume([this]
+        {
+            if (pauseAction->isChecked()) pauseAction->setChecked(false);
+            updateWindowTitle();
+        });
+    QAction *debuggerAction = viewMenu->addAction(tr("&Debugger"));
+    debuggerAction->setShortcut(Qt::Key_F12);
+    connect(debuggerAction, &QAction::triggered, this, [this]
+        {
+            debuggerWindow->show();
+            debuggerWindow->raise();
+            debuggerWindow->activateWindow();
+        });
 
     setUpLink(menuBar()->addMenu(tr("&Link")));
 
@@ -193,6 +209,7 @@ MainWindow::MainWindow(QWidget *parent)
     addAction(fullScreenAction);
     addAction(pauseAction);
     addAction(resetAction);
+    addAction(debuggerAction);
 
     QMenu *settingsMenu = menuBar()->addMenu(tr("&Settings"));
     QAction *settingsAction = settingsMenu->addAction(tr("&Settings..."));
@@ -307,6 +324,7 @@ void MainWindow::fatalError(const QString &message)
         link->unplug();
         link->linkCable().gameStopped();
         screen->setEmulator(nullptr);
+        debuggerWindow->setEmulator(nullptr);
         emulator.reset();
     }
 
@@ -341,6 +359,7 @@ void MainWindow::closeROM()
     saveBatteryState(emulator.get(), currentROMPath);
     link->linkCable().gameStopped();
     link->sendPending();
+    debuggerWindow->setEmulator(nullptr);
     emulator.reset();
     currentROMPath.clear();
     if (audioSink) audioSink->stop();
@@ -358,6 +377,7 @@ void MainWindow::updateWindowTitle()
     QString title = currentROMPath.empty()
         ? tr("gbemu") : tr("gbemu - %1").arg(QFileInfo(QString::fromStdString(currentROMPath)).fileName());
     if (pauseAction->isChecked()) title += pausedByPartner ? tr(" (Paused by the other player)") : tr(" (Paused)");
+    if (debuggerWindow->isPaused()) title += tr(" (Paused in the debugger)");
     if (link->isConnected()) title += tr(" (Linked)");
     setWindowTitle(title);
 }
@@ -408,6 +428,7 @@ bool MainWindow::openROM(const QString &filename)
     closeROM();
     emulator = std::move(newEmulator);
     currentROMPath = path;
+    debuggerWindow->setEmulator(emulator.get());
     screen->setEmulator(emulator.get());
     // Only an original Game Boy shows plain shades, which can be recolored
     screen->setRecolorShades(console == Console::GameBoy);
@@ -472,14 +493,17 @@ void MainWindow::openROMDialog()
 //                   is due
 //   WaitingForLink  we are the master waiting for a reply, or too far ahead:
 //                   leave. TcpLinkCable calls onReceived when there is news.
+//   Paused          the debugger stopped before an instruction: show it, and
+//                   run nothing until a debugger command says to go on
 //
 // https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html
 void MainWindow::runFrame()
 {
-    if (!emulator || runningFrame || pauseAction->isChecked()) return;
-    // The other player's game can't go on without this one
+    if (!emulator || runningFrame || pauseAction->isChecked() || debuggerWindow->isPaused()) return;
+    // The other player's game can't go on without this one. The debugger's
+    // window counts as the game's, so stepping there runs it.
     const bool linked = link->isConnected();
-    if (!linked && settings.pauseInBackground && !isActiveWindow()) return;
+    if (!linked && settings.pauseInBackground && !isActiveWindow() && !debuggerWindow->isActiveWindow()) return;
 
     LinkCable &cable = link->linkCable();
     const qint64 now = frameClock.nsecsElapsed();
@@ -512,8 +536,11 @@ void MainWindow::runFrame()
                 case RunResult::FrameDone: again = !due && cable.hasIncoming(); break;
                 case RunResult::LinkAnswered: again = due; break;
                 case RunResult::WaitingForLink: again = false; break;
-                // Nothing attaches a debugger yet
-                case RunResult::Paused: again = false; break;
+                case RunResult::Paused:
+                    again = false;
+                    debuggerWindow->showPause();
+                    updateWindowTitle();
+                    break;
             }
 
             if (result != RunResult::WaitingForLink)

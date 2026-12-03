@@ -1,0 +1,96 @@
+#pragma once
+
+#include "Debugger/Debugger.hpp"
+#include <QWidget>
+#include <functional>
+#include <utility>
+
+class DisassemblyView;
+class Emulator;
+class MemoryView;
+class RegistersView;
+class StackView;
+class QAction;
+class QCloseEvent;
+class QKeySequence;
+class QLabel;
+class QShowEvent;
+class QTimer;
+
+namespace debugger_window
+{
+    static constexpr int DEFAULT_WIDTH  = 900;
+    static constexpr int DEFAULT_HEIGHT = 640;
+    // While the game runs, the panes are refreshed this often
+    static constexpr int RUNNING_REFRESH_MILLISECONDS = 100;
+}
+
+// View > Debugger: the CPU debugger, laid out like BGB's. The disassembly is
+// top left and the registers top right, the memory bottom left and the stack
+// bottom right.
+//
+// Keys (while this window is active):
+//   F9        run                 Esc   break (pause before the next instruction)
+//   F7        step into           F8    step over
+//   Shift+F8  step out            F4    run to the cursor
+//   F2        toggle a breakpoint Ctrl+G go to an address
+//
+// The main window runs the game. When the debugger pauses, the main window
+// calls showPause() and stops running frames; the commands here call the
+// onResume callback to let it run again. The debugger is only attached to the
+// emulator while this window is open or there are breakpoints, so otherwise
+// the game runs as fast as without it.
+class DebuggerWindow final : public QWidget
+{
+    private:
+        Debugger debugger;
+        Emulator *emulator = nullptr;
+        bool attached = false;
+        bool open = false;
+        bool paused = false;
+        std::function<void()> onResume;
+
+        DisassemblyView *disassembly;
+        RegistersView *registers;
+        MemoryView *memory;
+        StackView *stack;
+        QLabel *status;
+        QTimer *refreshTimer;
+
+        QAction *runAction;
+        QAction *breakAction;
+        QAction *stepIntoAction;
+        QAction *stepOverAction;
+        QAction *stepOutAction;
+        QAction *runToCursorAction;
+        QAction *toggleBreakpointAction;
+        QAction *goToAction;
+
+        QAction *addCommand(const QString &text, const QKeySequence &shortcut, const std::function<void()> &command);
+        // Lets the game run after a command
+        void resume(const QString &message);
+        // Attaches the debugger while it is needed, and detaches it otherwise
+        void updateAttachment();
+        void updateActions();
+        void refreshPanes();
+        QString pauseMessage() const;
+
+    protected:
+        void showEvent(QShowEvent *event) override;
+        void closeEvent(QCloseEvent *event) override;
+
+    public:
+        explicit DebuggerWindow(QWidget *parent = nullptr);
+        ~DebuggerWindow() override;
+
+        // The game to debug, or nullptr when there is none. Call it before
+        // the old emulator is destroyed.
+        void setEmulator(Emulator *newEmulator);
+
+        // Emulator::runFrame() returned Paused: shows where
+        void showPause();
+        // Whether the CPU is paused in the debugger, so the game mustn't run
+        bool isPaused() const { return paused; }
+
+        void setOnResume(std::function<void()> callback) { onResume = std::move(callback); }
+};

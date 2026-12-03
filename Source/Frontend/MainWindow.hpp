@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 
+class DebuggerWindow;
 class ScreenWidget;
 class SerialWindow;
 class TcpLinkCable;
@@ -45,6 +46,7 @@ class MainWindow final : public QMainWindow
     private:
         ScreenWidget *screen;
         SerialWindow *serialWindow;
+        DebuggerWindow *debuggerWindow;
         QAction *fullScreenAction;
         QAction *pauseAction;
         QTimer *timer;
