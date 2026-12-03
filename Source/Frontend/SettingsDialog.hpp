@@ -80,12 +80,6 @@ class SettingsDialog final : public QDialog
         // any. Returns whether each has a key of its own.
         bool checkButtonKeys(const Settings &dialogSettings);
 
-        // Lists "System default" and every connected output, selecting the
-        // device with the given ID. A chosen device that is unplugged stays
-        // listed under its saved name, so applying doesn't forget it.
-        void listAudioDevices(const QString &selectedID, const QString &selectedName);
-        void browseForBootROM(QLineEdit *pathEdit, Console console);
-
         // An empty path is fine (gbemu asks for it when a game needs it), but
         // a chosen file has to exist and be a BIOS of the right size.
         // Explains what is wrong, if anything. Returns whether it is usable.
@@ -93,6 +87,12 @@ class SettingsDialog final : public QDialog
 
         // The volume as the Audio page shows it
         static QString volumeText(int volume);
+
+        // Lists "System default" and every connected output, selecting the
+        // device with the given ID. A chosen device that is unplugged stays
+        // listed under its saved name, so applying doesn't forget it.
+        void listAudioDevices(const QString &selectedID, const QString &selectedName);
+        void browseForBootROM(QLineEdit *pathEdit, Console console);
 
         // The settings as currently shown in the window
         Settings editedSettings() const;

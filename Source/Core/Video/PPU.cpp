@@ -1088,7 +1088,7 @@ bool PPU::displayEnabled() const { return checkBit(controlByte, ppu::LCDC_DISPLA
 bool PPU::cpuCanAccessVRAM() const
 {
     if (!displayEnabled()) return true;
-    const auto shownMode = static_cast<VideoMode>(lcdStatus.getValue() & ppu::STAT_MODE_MASK);
+    const VideoMode shownMode = static_cast<VideoMode>(lcdStatus.getValue() & ppu::STAT_MODE_MASK);
     return currentMode != VideoMode::AccessVRAM && shownMode != VideoMode::AccessVRAM;
 }
 
@@ -1115,7 +1115,7 @@ bool PPU::cpuCanWriteVRAM() const
 bool PPU::cpuCanWriteOAM() const
 {
     if (!displayEnabled()) return true;
-    const auto shownMode = static_cast<VideoMode>(lcdStatus.getValue() & ppu::STAT_MODE_MASK);
+    const VideoMode shownMode = static_cast<VideoMode>(lcdStatus.getValue() & ppu::STAT_MODE_MASK);
     if (shownMode == VideoMode::AccessVRAM) return false;
     return shownMode != VideoMode::AccessOAM || currentMode == VideoMode::AccessVRAM;
 }
