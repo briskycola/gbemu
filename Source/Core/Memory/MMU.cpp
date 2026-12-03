@@ -29,13 +29,8 @@ uint8_t MMU::read(const Address &address, bool bypassPPURestrictions) const
     // Cartridge ROM
     if (address.inRange(mmu::CARTRIDGE_ROM_ADDRESS_START, mmu::CARTRIDGE_ROM_ADDRESS_END))
     {
-        // Until it is unmapped, the boot ROM covers 0x0000-0x00FF and, for the
-        // larger Game Boy Color one, 0x0200-0x08FF. The cartridge header at
-        // 0x0100-0x01FF stays visible either way.
-        const uint16_t value = address.getValue();
-        const bool inBootROM = value < mmu::DMG_BOOT_ROM_SIZE ||
-            (value >= mmu::CGB_BOOT_ROM_SECOND_PART_START && value < bootROM.size());
-        if (inBootROM && isBootROMActive()) return bootROM[value];
+        // The boot ROM covers part of the cartridge until it is unmapped
+        if (bootROMCovers(address.getValue())) return bootROM[address.getValue()];
         return emulator.cartridge->read(address);
     }
 
@@ -589,6 +584,21 @@ uint32_t MMU::hblankDMA()
 bool MMU::isBootROMActive() const
 {
     return disableBootROMSwitch.getValue() == 0;
+}
+
+// Until it is unmapped, the boot ROM covers $0000-$00FF and, for the larger
+// Game Boy Color one, $0200-$08FF. The cartridge header at $0100-$01FF stays
+// visible either way.
+bool MMU::bootROMCovers(uint16_t address) const
+{
+    const bool inBootROM = address < mmu::DMG_BOOT_ROM_SIZE ||
+        (address >= mmu::CGB_BOOT_ROM_SECOND_PART_START && address < bootROM.size());
+    return inBootROM && isBootROMActive();
+}
+
+uint8_t MMU::getWorkRAMBank() const
+{
+    return emulator.cgbMode ? workRAMBank : 1;
 }
 
 // The Emulator checks the size before loading it

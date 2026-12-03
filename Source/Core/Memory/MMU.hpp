@@ -149,6 +149,10 @@ class MMU
         void corruptOAM(uint16_t address, OAMCorruption kind);
         MMU(Emulator &emulator);
         uint8_t read(const Address &address, bool bypassPPURestrictions = false) const;
+        // Whether the boot ROM, not the cartridge, is at a ROM address now
+        bool bootROMCovers(uint16_t address) const;
+        // The switchable work RAM bank at $D000-$DFFF (always 1 outside CGB Mode)
+        uint8_t getWorkRAMBank() const;
         void write(const Address &address, const uint8_t value, bool bypassPPURestrictions = false);
         void tickOAMDMA(uint32_t mCycles);
         uint32_t hblankDMA(); // Returns CPU M-cycles consumed by the DMA transfer
