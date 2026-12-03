@@ -158,6 +158,15 @@ class Cartridge
         virtual uint8_t read(const Address &address) const = 0;
         virtual void write(const Address &address, uint8_t value) = 0;
 
+        // The ROM bank a ROM address ($0000-$7FFF) reads from now, counted in
+        // 16 KiB banks from the start of the ROM. Without a controller, the
+        // two halves are banks 0 and 1. Debuggers use it to tell code in one
+        // bank from code at the same address in another.
+        virtual uint32_t mappedROMBank(uint16_t address) const
+        {
+            return address < cartridge::SWITCHABLE_ROM_BANK_START ? 0 : 1;
+        }
+
         // Runs hardware on the cartridge, like the MBC3 clock, for some
         // clocks of the 4.194304 MHz system clock (real time, not CPU speed)
         virtual void tick(uint32_t clocks) { (void)clocks; }
@@ -185,6 +194,7 @@ class MBC2 : public Cartridge
              std::unique_ptr<CartridgeInfo> cartridgeInfo);
         uint8_t read(const Address &address) const override;
         void write(const Address &address, uint8_t value) override;
+        uint32_t mappedROMBank(uint16_t address) const override;
         const std::vector<uint8_t>& getCartridgeRAM() const override;
 };
 
@@ -225,6 +235,7 @@ class MBC1 : public Cartridge
 
         uint8_t read(const Address &address) const override;
         void write(const Address &address, uint8_t value) override;
+        uint32_t mappedROMBank(uint16_t address) const override;
 };
 
 // https://gbdev.io/pandocs/MBC3.html
@@ -274,6 +285,7 @@ class MBC3 : public Cartridge
 
         uint8_t read(const Address &address) const override;
         void write(const Address &address, uint8_t value) override;
+        uint32_t mappedROMBank(uint16_t address) const override;
         void tick(uint32_t clocks) override;
 };
 
@@ -291,4 +303,5 @@ class MBC5 : public Cartridge
              std::unique_ptr<CartridgeInfo> cartridgeInfo);
         uint8_t read(const Address &address) const override;
         void write(const Address &address, uint8_t value) override;
+        uint32_t mappedROMBank(uint16_t address) const override;
 };

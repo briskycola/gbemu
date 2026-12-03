@@ -192,6 +192,24 @@ void Emulator::setCPUState(const CPUState &state)
     cpu.setState(state);
 }
 
+uint32_t Emulator::bankAt(uint16_t address) const
+{
+    if (address <= mmu::CARTRIDGE_ROM_ADDRESS_END) return cartridge->mappedROMBank(address);
+    if (address >= mmu::VRAM_ADDRESS_START && address <= mmu::VRAM_ADDRESS_END) return ppu.getVRAMBank();
+    // Work RAM's switchable half, and the echo of it
+    const uint16_t switchableWorkRAM = mmu::WRAM_ADDRESS_START + mmu::WRAM_BANK_SIZE;
+    const uint16_t switchableEcho = mmu::ECHO_RAM_ADDRESS_START + mmu::WRAM_BANK_SIZE;
+    if ((address >= switchableWorkRAM && address <= mmu::WRAM_ADDRESS_END) ||
+        (address >= switchableEcho && address <= mmu::ECHO_RAM_ADDRESS_END))
+        return mmu.getWorkRAMBank();
+    return 0;
+}
+
+bool Emulator::bootROMAt(uint16_t address) const
+{
+    return mmu.bootROMCovers(address);
+}
+
 uint8_t Emulator::peek(uint16_t address) const
 {
     return mmu.read(address, true);

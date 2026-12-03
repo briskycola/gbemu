@@ -142,6 +142,13 @@ void NoMBC::write(const Address &address, uint8_t value)
         ram.at((address.getValue() - mmu::CARTRIDGE_RAM_ADDRESS_START) % ram.size()) = value;
 }
 
+uint32_t MBC2::mappedROMBank(uint16_t address) const
+{
+    if (address < cartridge::SWITCHABLE_ROM_BANK_START) return 0;
+    const size_t banks = rom.size() / cartridge::ROM_BANK_SIZE;
+    return static_cast<uint32_t>(banks ? romBank % banks : 0);
+}
+
 uint8_t MBC2::read(const Address &address) const
 {
     if (address.inRange(mmu::CARTRIDGE_ROM_ADDRESS_START, cartridge::ROM_BANK0_END)) return rom.at(address.getValue());
@@ -182,6 +189,17 @@ uint32_t MBC1::ramIndex(const Address &address) const
 {
     const uint32_t bank = bankingMode ? bank2Register : 0;
     return (bank * cartridge::RAM_BANK_SIZE + address.getValue() - mmu::CARTRIDGE_RAM_ADDRESS_START) % ram.size();
+}
+
+// The same banks read() uses
+uint32_t MBC1::mappedROMBank(uint16_t address) const
+{
+    const uint8_t highShift = multicart ? cartridge::MBC1M_ROM_BANK_HIGH_SHIFT : cartridge::MBC1_ROM_BANK_HIGH_SHIFT;
+    if (address < cartridge::SWITCHABLE_ROM_BANK_START)
+        return romOffset(bankingMode ? static_cast<uint32_t>(bank2Register) << highShift : 0) / cartridge::ROM_BANK_SIZE;
+    const uint8_t low = romBankRegister ? romBankRegister : 1;
+    const uint8_t lowMask = multicart ? cartridge::MBC1M_ROM_BANK_LOW_MASK : cartridge::MBC1_ROM_BANK_LOW_MASK;
+    return romOffset((static_cast<uint32_t>(bank2Register) << highShift) | (low & lowMask)) / cartridge::ROM_BANK_SIZE;
 }
 
 uint8_t MBC1::read(const Address &address) const
@@ -235,6 +253,13 @@ void MBC1::write(const Address &address, uint8_t value)
 }
 
 // https://gbdev.io/pandocs/MBC3.html#memory
+uint32_t MBC3::mappedROMBank(uint16_t address) const
+{
+    if (address < cartridge::SWITCHABLE_ROM_BANK_START) return 0;
+    const uint32_t bankCount = static_cast<uint32_t>(rom.size() / cartridge::ROM_BANK_SIZE);
+    return bankCount ? romBank % bankCount : 0;
+}
+
 uint8_t MBC3::read(const Address &address) const
 {
     if (address.inRange(mmu::CARTRIDGE_ROM_ADDRESS_START, cartridge::ROM_BANK0_END))
@@ -421,6 +446,13 @@ std::vector<uint8_t> MBC3::saveExtra() const
     }
     writeLittleEndian(footer, unixTimeNow(), 8);
     return footer;
+}
+
+uint32_t MBC5::mappedROMBank(uint16_t address) const
+{
+    if (address < cartridge::SWITCHABLE_ROM_BANK_START) return 0;
+    const size_t banks = rom.size() / cartridge::ROM_BANK_SIZE;
+    return static_cast<uint32_t>(banks ? romBank % banks : 0);
 }
 
 uint8_t MBC5::read(const Address &address) const

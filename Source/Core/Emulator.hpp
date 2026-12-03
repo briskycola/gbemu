@@ -142,6 +142,14 @@ class Emulator
         CPUState getCPUState() const;
         void setCPUState(const CPUState &state);
 
+        // Which bank is at an address now: the ROM bank at $0000-$7FFF, the
+        // VRAM bank at $8000-$9FFF and the work RAM bank at $D000-$DFFF (and
+        // their echo). Elsewhere there is only one, bank 0. Cartridge RAM
+        // banks aren't tracked, so $A000-$BFFF is bank 0 too.
+        uint32_t bankAt(uint16_t address) const;
+        // Whether the boot ROM, not the cartridge, is at an address now
+        bool bootROMAt(uint16_t address) const;
+
         // Reads a byte the way the CPU would, but even where the PPU or OAM DMA
         // would block it, and without the cycle a read takes. Nothing changes.
         uint8_t peek(uint16_t address) const;
