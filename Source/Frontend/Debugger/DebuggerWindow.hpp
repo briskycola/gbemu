@@ -1,10 +1,12 @@
 #pragma once
 
 #include "Debugger/Debugger.hpp"
+#include <QString>
 #include <QWidget>
 #include <functional>
 #include <utility>
 
+class BreakpointsView;
 class DisassemblyView;
 class Emulator;
 class MemoryView;
@@ -34,7 +36,7 @@ namespace debugger_window
 //   F7        step into           F8    step over
 //   Shift+F8  step out            F4    run to the cursor
 //   F6        step frame          F2    toggle a breakpoint
-//   Ctrl+G    go to an address
+//   Ctrl+G    go to an address or label
 //
 // The main window runs the game. When the debugger pauses, the main window
 // calls showPause() and stops running frames; the commands here call the
@@ -53,11 +55,14 @@ class DebuggerWindow final : public QWidget
         // Step Frame is running: pause once this frame is done
         bool frameStepPending = false;
         std::function<void()> onResume;
+        // The ROM whose symbol file was looked for
+        QString symbolsROMPath;
 
         DisassemblyView *disassembly;
         RegistersView *registers;
         MemoryView *memory;
         StackView *stack;
+        BreakpointsView *breakpointsView;
         QLabel *status;
         QTimer *refreshTimer;
 
@@ -70,6 +75,7 @@ class DebuggerWindow final : public QWidget
         QAction *runToCursorAction;
         QAction *toggleBreakpointAction;
         QAction *goToAction;
+        QAction *loadSymbolsAction;
 
         QAction *addCommand(const QString &text, const QKeySequence &shortcut, const std::function<void()> &command);
         // Lets the game run after a command
@@ -78,6 +84,11 @@ class DebuggerWindow final : public QWidget
         void updateAttachment();
         void updateActions();
         void refreshPanes();
+        // A breakpoint or watchpoint was added, changed or removed
+        void breakpointsChanged();
+        // Loads game.sym next to game.gb, the first time a ROM is debugged
+        void loadSymbolsFor(const QString &romPath);
+        void loadSymbols(const QString &path);
         QString pauseMessage() const;
 
     protected:
@@ -89,8 +100,9 @@ class DebuggerWindow final : public QWidget
         ~DebuggerWindow() override;
 
         // The game to debug, or nullptr when there is none. Call it before
-        // the old emulator is destroyed.
-        void setEmulator(Emulator *newEmulator);
+        // the old emulator is destroyed. A symbol file next to the ROM, with
+        // the ROM's name and .sym, is loaded.
+        void setEmulator(Emulator *newEmulator, const QString &romPath = QString());
 
         // Emulator::runFrame() returned Paused: shows where
         void showPause();

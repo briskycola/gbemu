@@ -11,9 +11,9 @@ class Emulator;
 
 namespace disassembly_view
 {
-    // Columns, in characters: breakpoint and PC marks, "ROM0:0150 ", the bytes
+    // Columns, in characters: breakpoint and PC marks, "ROM1F:4000 ", the bytes
     static constexpr int MARK_CHARACTERS    = 3;
-    static constexpr int ADDRESS_CHARACTERS = 11;
+    static constexpr int ADDRESS_CHARACTERS = 12;
     static constexpr int BYTES_CHARACTERS   = 10;
 
     // Following PC shows a few instructions before it
@@ -25,8 +25,9 @@ namespace disassembly_view
 }
 
 // The disassembly pane: instructions from an address on, with breakpoints
-// (a red dot), where PC is (an arrow) and a cursor. Clicking the left edge
-// toggles a breakpoint. The scroll bar covers the whole address space.
+// (a red dot, hollow when disabled), where PC is (an arrow), a cursor, and a
+// line with the label of each instruction that has one. Clicking the left
+// edge toggles a breakpoint. The scroll bar covers the whole address space.
 //
 // Machine code has instructions of different lengths, so scrolling up has to
 // guess where the previous instruction starts. Like other debuggers, this
@@ -35,6 +36,14 @@ namespace disassembly_view
 class DisassemblyView final : public QAbstractScrollArea
 {
     private:
+        // A line on screen: an instruction, or the label before one
+        class Row
+        {
+            public:
+                uint16_t address;
+                bool isLabel;
+        };
+
         Debugger &debugger;
         Emulator *emulator = nullptr;
         uint16_t top = 0;
@@ -46,14 +55,16 @@ class DisassemblyView final : public QAbstractScrollArea
         int lineHeight() const;
         int characterWidth() const;
         int visibleRows() const;
-        // The addresses of the instructions on screen, from the top
+        // The lines from the top, one more than fits
+        std::vector<Row> layoutRows() const;
+        // The addresses of the instructions wholly on screen, from the top
         std::vector<uint16_t> visibleAddresses() const;
+        bool isVisible(uint16_t address) const;
         uint16_t nextAddress(uint16_t address) const;
         uint16_t previousAddress(uint16_t address) const;
         void scrollTo(uint16_t newTop);
         void scrollLines(int lines);
         void moveCursor(int lines);
-        static QString regionName(uint16_t address);
 
     protected:
         void paintEvent(QPaintEvent *event) override;
@@ -71,7 +82,7 @@ class DisassemblyView final : public QAbstractScrollArea
         void hidePC();
         // Shows an address at the top, with the cursor on it
         void goTo(uint16_t address);
-        // Asks for an address to go to
+        // Asks for an address or label to go to
         void askGoTo();
         uint16_t cursorAddress() const { return cursor; }
         void toggleBreakpointAtCursor();

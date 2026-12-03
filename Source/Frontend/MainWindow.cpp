@@ -428,7 +428,7 @@ bool MainWindow::openROM(const QString &filename)
     closeROM();
     emulator = std::move(newEmulator);
     currentROMPath = path;
-    debuggerWindow->setEmulator(emulator.get());
+    debuggerWindow->setEmulator(emulator.get(), filename);
     screen->setEmulator(emulator.get());
     // Only an original Game Boy shows plain shades, which can be recolored
     screen->setRecolorShades(console == Console::GameBoy);

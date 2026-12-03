@@ -4,8 +4,9 @@
 // Each opcode's text. Operands are filled in from the bytes after it:
 //   {b}  an 8-bit value              $42
 //   {w}  a 16-bit value              $C000
-//   {r}  where a relative jump goes  $0150
-//   {h}  an LDH address              [$FF44]
+//   {a}  a 16-bit address            $C000, or its label
+//   {r}  where a relative jump goes  $0150, or its label
+//   {h}  an LDH address              [$FF44], or [its label]
 //   {s}  a signed 8-bit value        $05 or -$03
 //   {o}  the same, as an offset      +$05 or -$03
 // nullptr marks the 11 opcodes the CPU doesn't have, and $CB is the
@@ -15,7 +16,7 @@
 static const char *const OPCODES[256] =
 {
     /* 00 */ "nop", "ld bc, {w}", "ld [bc], a", "inc bc", "inc b", "dec b", "ld b, {b}", "rlca",
-    /* 08 */ "ld [{w}], sp", "add hl, bc", "ld a, [bc]", "dec bc", "inc c", "dec c", "ld c, {b}", "rrca",
+    /* 08 */ "ld [{a}], sp", "add hl, bc", "ld a, [bc]", "dec bc", "inc c", "dec c", "ld c, {b}", "rrca",
     /* 10 */ "stop", "ld de, {w}", "ld [de], a", "inc de", "inc d", "dec d", "ld d, {b}", "rla",
     /* 18 */ "jr {r}", "add hl, de", "ld a, [de]", "dec de", "inc e", "dec e", "ld e, {b}", "rra",
     /* 20 */ "jr nz, {r}", "ld hl, {w}", "ld [hl+], a", "inc hl", "inc h", "dec h", "ld h, {b}", "daa",
@@ -38,14 +39,14 @@ static const char *const OPCODES[256] =
     /* A8 */ "xor b", "xor c", "xor d", "xor e", "xor h", "xor l", "xor [hl]", "xor a",
     /* B0 */ "or b", "or c", "or d", "or e", "or h", "or l", "or [hl]", "or a",
     /* B8 */ "cp b", "cp c", "cp d", "cp e", "cp h", "cp l", "cp [hl]", "cp a",
-    /* C0 */ "ret nz", "pop bc", "jp nz, {w}", "jp {w}", "call nz, {w}", "push bc", "add a, {b}", "rst $00",
-    /* C8 */ "ret z", "ret", "jp z, {w}", "prefix", "call z, {w}", "call {w}", "adc a, {b}", "rst $08",
-    /* D0 */ "ret nc", "pop de", "jp nc, {w}", nullptr, "call nc, {w}", "push de", "sub {b}", "rst $10",
-    /* D8 */ "ret c", "reti", "jp c, {w}", nullptr, "call c, {w}", nullptr, "sbc a, {b}", "rst $18",
+    /* C0 */ "ret nz", "pop bc", "jp nz, {a}", "jp {a}", "call nz, {a}", "push bc", "add a, {b}", "rst $00",
+    /* C8 */ "ret z", "ret", "jp z, {a}", "prefix", "call z, {a}", "call {a}", "adc a, {b}", "rst $08",
+    /* D0 */ "ret nc", "pop de", "jp nc, {a}", nullptr, "call nc, {a}", "push de", "sub {b}", "rst $10",
+    /* D8 */ "ret c", "reti", "jp c, {a}", nullptr, "call c, {a}", nullptr, "sbc a, {b}", "rst $18",
     /* E0 */ "ldh {h}, a", "pop hl", "ldh [c], a", nullptr, nullptr, "push hl", "and {b}", "rst $20",
-    /* E8 */ "add sp, {s}", "jp hl", "ld [{w}], a", nullptr, nullptr, nullptr, "xor {b}", "rst $28",
+    /* E8 */ "add sp, {s}", "jp hl", "ld [{a}], a", nullptr, nullptr, nullptr, "xor {b}", "rst $28",
     /* F0 */ "ldh a, {h}", "pop af", "ldh a, [c]", "di", nullptr, "push af", "or {b}", "rst $30",
-    /* F8 */ "ld hl, sp{o}", "ld sp, hl", "ld a, [{w}]", "ei", nullptr, nullptr, "cp {b}", "rst $38",
+    /* F8 */ "ld hl, sp{o}", "ld sp, hl", "ld a, [{a}]", "ei", nullptr, nullptr, "cp {b}", "rst $38",
 };
 
 // The $CB table is regular: an operation in the top bits, a register in
@@ -74,6 +75,17 @@ static std::string signedByte(int8_t value)
     return (value < 0 ? "-" : "") + hexByte(magnitude);
 }
 
+// An address as its label, if it has one
+static std::string addressText(uint16_t address, const Disassembler::Labeler &labeler)
+{
+    if (labeler)
+    {
+        const std::string label = labeler(address);
+        if (!label.empty()) return label;
+    }
+    return hexWord(address);
+}
+
 static std::string cbText(uint8_t opcode)
 {
     const char *reg = CB_REGISTERS[opcode & 0x07];
@@ -91,12 +103,13 @@ uint8_t Disassembler::length(uint8_t opcode)
     for (const char *c = text; *c != '\0'; c++)
     {
         if (*c != '{') continue;
-        return c[1] == 'w' ? 3 : 2;
+        return c[1] == 'w' || c[1] == 'a' ? 3 : 2;
     }
     return 1;
 }
 
-Instruction Disassembler::disassemble(uint16_t address, const std::array<uint8_t, debugger::MAX_INSTRUCTION_LENGTH> &bytes)
+Instruction Disassembler::disassemble(uint16_t address, const std::array<uint8_t, debugger::MAX_INSTRUCTION_LENGTH> &bytes,
+                                      const Labeler &labeler)
 {
     Instruction instruction;
     instruction.address = address;
@@ -130,9 +143,10 @@ Instruction Disassembler::disassemble(uint16_t address, const std::array<uint8_t
         {
             case 'b': instruction.text += hexByte(bytes[1]); break;
             case 'w': instruction.text += hexWord(word); break;
+            case 'a': instruction.text += addressText(word, labeler); break;
             // A relative jump counts from the instruction after it
-            case 'r': instruction.text += hexWord(static_cast<uint16_t>(address + instruction.length + offset)); break;
-            case 'h': instruction.text += "[" + hexWord(static_cast<uint16_t>(0xFF00 | bytes[1])) + "]"; break;
+            case 'r': instruction.text += addressText(static_cast<uint16_t>(address + instruction.length + offset), labeler); break;
+            case 'h': instruction.text += "[" + addressText(static_cast<uint16_t>(0xFF00 | bytes[1]), labeler) + "]"; break;
             case 's': instruction.text += signedByte(offset); break;
             case 'o': instruction.text += (offset < 0 ? "" : "+") + signedByte(offset); break;
         }

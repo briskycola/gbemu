@@ -127,6 +127,20 @@ digits over a byte. Clicking the left edge of the disassembly toggles a breakpoi
 double-clicking a stack entry shows that address. Breakpoints stay set when the window is closed;
 closing it while paused lets the game go on.
 
+Addresses show their bank, like BGB: `ROM5:4000` is `$4000` in ROM bank 5, and `BOOT:0000` is the
+boot ROM. Games switch ROM banks in and out at `$4000`-`$7FFF`, so a breakpoint pauses only in the
+bank it was set in, unless it is set for any bank.
+
+The **Breakpoints** tab lists breakpoints and watchpoints, and adds, changes, and removes them. A
+watchpoint pauses after the game reads or writes an address, or any address in a range, and the
+status line says which instruction did it and what it read or wrote. Either can have a condition,
+such as `a == $05`, `[hl] != 0 && zf`, or for a watchpoint `value >= $80`: registers, flags (`zf`,
+`nf`, `hf`, `cf`), `ime`, `[address]` for memory, `==` `!=` `<` `<=` `>` `>=`, `&&`, `||`, and `!`.
+
+**Load Symbols** reads labels from a symbol file, as RGBDS writes them (`rgblink -n game.sym`). A
+file with the ROM's name and `.sym` next to the ROM is loaded when the game is opened. Labels show
+in the disassembly, and **Go To** and the breakpoint dialog take them in place of addresses.
+
 | Key (in the debugger) | Command |
 | --- | --- |
 | F9 | Run |
@@ -137,7 +151,7 @@ closing it while paused lets the game go on.
 | F6 | Step frame: run to the end of the frame, playing its sound (hold it for slow motion) |
 | F4 | Run to the cursor |
 | F2 | Toggle a breakpoint at the cursor |
-| Ctrl+G | Go to an address |
+| Ctrl+G | Go to an address or label |
 
 ### Keyboard controls
 

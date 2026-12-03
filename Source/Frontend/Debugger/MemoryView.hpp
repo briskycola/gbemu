@@ -5,6 +5,7 @@
 #include <functional>
 #include <utility>
 
+class Debugger;
 class Emulator;
 
 namespace memory_view
@@ -26,6 +27,7 @@ namespace memory_view
 class MemoryView final : public QAbstractScrollArea
 {
     private:
+        const Debugger &debugger;
         Emulator *emulator = nullptr;
         uint16_t cursor = 0xC000;
         // The first hex digit of a byte being typed
@@ -53,11 +55,11 @@ class MemoryView final : public QAbstractScrollArea
         void scrollContentsBy(int dx, int dy) override;
 
     public:
-        explicit MemoryView(QWidget *parent = nullptr);
+        explicit MemoryView(const Debugger &debugger, QWidget *parent = nullptr);
 
         void setEmulator(Emulator *newEmulator);
         void goTo(uint16_t address);
-        // Asks for an address to go to
+        // Asks for an address or label to go to
         void askGoTo();
         void refresh();
 

@@ -1,6 +1,7 @@
 #include "Frontend/Debugger/MemoryView.hpp"
 #include "Core/Emulator.hpp"
 #include "Frontend/Debugger/Hex.hpp"
+#include "Frontend/Debugger/Places.hpp"
 #include <QFontDatabase>
 #include <QInputDialog>
 #include <QKeyEvent>
@@ -10,7 +11,9 @@
 #include <QWheelEvent>
 #include <algorithm>
 
-MemoryView::MemoryView(QWidget *parent) : QAbstractScrollArea(parent)
+MemoryView::MemoryView(const Debugger &debugger, QWidget *parent) :
+    QAbstractScrollArea(parent),
+    debugger(debugger)
 {
     setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     setFocusPolicy(Qt::StrongFocus);
@@ -73,10 +76,10 @@ void MemoryView::goTo(uint16_t address)
 void MemoryView::askGoTo()
 {
     bool accepted = false;
-    const QString text = QInputDialog::getText(this, tr("Go To"), tr("Address (hex):"), QLineEdit::Normal,
+    const QString text = QInputDialog::getText(this, tr("Go To"), tr("Address (hex) or label:"), QLineEdit::Normal,
                                                hex::word(cursor), &accepted);
     uint16_t address = 0;
-    if (accepted && hex::parseWord(text, address)) goTo(address);
+    if (accepted && places::parse(debugger, text, address)) goTo(address);
 }
 
 void MemoryView::moveCursor(int bytes)

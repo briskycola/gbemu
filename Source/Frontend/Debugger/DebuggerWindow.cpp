@@ -1,15 +1,21 @@
 #include "Frontend/Debugger/DebuggerWindow.hpp"
 #include "Core/Emulator.hpp"
+#include "Frontend/Debugger/BreakpointsView.hpp"
 #include "Frontend/Debugger/DisassemblyView.hpp"
 #include "Frontend/Debugger/Hex.hpp"
 #include "Frontend/Debugger/MemoryView.hpp"
+#include "Frontend/Debugger/Places.hpp"
 #include "Frontend/Debugger/RegistersView.hpp"
 #include "Frontend/Debugger/StackView.hpp"
 #include <QAction>
 #include <QCloseEvent>
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QLabel>
 #include <QShowEvent>
 #include <QSplitter>
+#include <QTabWidget>
 #include <QTimer>
 #include <QToolBar>
 #include <QVBoxLayout>
@@ -20,14 +26,14 @@ DebuggerWindow::DebuggerWindow(QWidget *parent) : QWidget(parent, Qt::Window)
     resize(debugger_window::DEFAULT_WIDTH, debugger_window::DEFAULT_HEIGHT);
 
     disassembly = new DisassemblyView(debugger);
-    disassembly->setOnBreakpointsChanged([this] { updateAttachment(); });
+    disassembly->setOnBreakpointsChanged([this] { breakpointsChanged(); });
     registers = new RegistersView;
     registers->setOnEdited([this]
         {
             disassembly->showPC(emulator->getCPUState().pc);
             stack->refresh();
         });
-    memory = new MemoryView;
+    memory = new MemoryView(debugger);
     memory->setOnEdited([this]
         {
             // A write can change code, registers like LY, or the stack
@@ -37,6 +43,11 @@ DebuggerWindow::DebuggerWindow(QWidget *parent) : QWidget(parent, Qt::Window)
         });
     stack = new StackView;
     stack->setOnActivated([this](uint16_t address) { disassembly->goTo(address); });
+    breakpointsView = new BreakpointsView(debugger);
+    breakpointsView->setOnChanged([this] { breakpointsChanged(); });
+    breakpointsView->setOnShowCode([this](uint16_t address) { disassembly->goTo(address); });
+    breakpointsView->setOnShowMemory([this](uint16_t address) { memory->goTo(address); });
+    breakpointsView->setSuggestedAddress([this] { return disassembly->cursorAddress(); });
 
     QToolBar *toolBar = new QToolBar;
     toolBar->setToolButtonStyle(Qt::ToolButtonTextOnly);
@@ -94,8 +105,19 @@ DebuggerWindow::DebuggerWindow(QWidget *parent) : QWidget(parent, Qt::Window)
                             stepFrameAction, runToCursorAction})
         toolBar->addAction(action);
     toolBar->addSeparator();
+    loadSymbolsAction = new QAction(tr("Load Symbols…"), this);
+    loadSymbolsAction->setToolTip(tr("Load labels from a symbol file (.sym), as RGBDS writes them"));
+    connect(loadSymbolsAction, &QAction::triggered, this, [this]
+        {
+            const QString directory = symbolsROMPath.isEmpty() ? QDir::currentPath()
+                                                               : QFileInfo(symbolsROMPath).absolutePath();
+            const QString path = QFileDialog::getOpenFileName(this, tr("Load Symbols"), directory,
+                                                              tr("Symbol files (*.sym);;All files (*)"));
+            if (!path.isEmpty()) loadSymbols(path);
+        });
     toolBar->addAction(toggleBreakpointAction);
     toolBar->addAction(goToAction);
+    toolBar->addAction(loadSymbolsAction);
 
     QSplitter *top = new QSplitter(Qt::Horizontal);
     top->addWidget(disassembly);
@@ -103,8 +125,11 @@ DebuggerWindow::DebuggerWindow(QWidget *parent) : QWidget(parent, Qt::Window)
     top->setStretchFactor(0, 3);
     top->setStretchFactor(1, 1);
     QSplitter *bottom = new QSplitter(Qt::Horizontal);
+    QTabWidget *tabs = new QTabWidget;
+    tabs->addTab(stack, tr("Stack"));
+    tabs->addTab(breakpointsView, tr("Breakpoints"));
     bottom->addWidget(memory);
-    bottom->addWidget(stack);
+    bottom->addWidget(tabs);
     bottom->setStretchFactor(0, 3);
     bottom->setStretchFactor(1, 1);
     QSplitter *panes = new QSplitter(Qt::Vertical);
@@ -143,7 +168,7 @@ QAction *DebuggerWindow::addCommand(const QString &text, const QKeySequence &sho
     return action;
 }
 
-void DebuggerWindow::setEmulator(Emulator *newEmulator)
+void DebuggerWindow::setEmulator(Emulator *newEmulator, const QString &romPath)
 {
     if (attached) debugger.attach(nullptr);
     attached = false;
@@ -154,15 +179,18 @@ void DebuggerWindow::setEmulator(Emulator *newEmulator)
     registers->setEmulator(emulator);
     memory->setEmulator(emulator);
     stack->setEmulator(emulator);
+    status->setText(emulator ? tr("Running") : tr("No game"));
+    // After the status, so it can say how many labels it loaded
+    if (emulator) loadSymbolsFor(romPath);
+    breakpointsView->refresh();
     updateAttachment();
     if (emulator) disassembly->showPC(emulator->getCPUState().pc);
-    status->setText(emulator ? tr("Running") : tr("No game"));
     updateActions();
 }
 
 void DebuggerWindow::updateAttachment()
 {
-    const bool needed = emulator && (open || paused || !debugger.getBreakpoints().empty());
+    const bool needed = emulator && (open || paused || debugger.hasAnyBreakpoint());
     if (needed == attached) return;
     debugger.attach(needed ? emulator : nullptr);
     attached = needed;
@@ -228,15 +256,57 @@ void DebuggerWindow::showPause()
 
 QString DebuggerWindow::pauseMessage() const
 {
-    const QString pc = hex::word(emulator->getCPUState().pc);
+    const QString pc = places::current(debugger, emulator->getCPUState().pc);
     switch (debugger.pauseReason())
     {
         case PauseReason::Breakpoint: return tr("Paused at a breakpoint at %1").arg(pc);
+        case PauseReason::Watchpoint:
+        {
+            const WatchHit &hit = debugger.lastWatchHit();
+            QString where = hex::word(hit.address);
+            const std::string label = debugger.labelAt(hit.address);
+            if (!label.empty()) where += QStringLiteral(" (%1)").arg(QString::fromStdString(label));
+            const QString access = hit.write ? tr("wrote %1 to %2") : tr("read %1 from %2");
+            return tr("Paused after the instruction at %1 %2")
+                .arg(places::current(debugger, hit.pc), access.arg(QStringLiteral("$") + hex::byte(hit.value), where));
+        }
         case PauseReason::Step:
         case PauseReason::Requested: return tr("Paused at %1").arg(pc);
         case PauseReason::None: break;
     }
     return tr("Paused");
+}
+
+void DebuggerWindow::breakpointsChanged()
+{
+    updateAttachment();
+    breakpointsView->refresh();
+    disassembly->viewport()->update();
+}
+
+void DebuggerWindow::loadSymbolsFor(const QString &romPath)
+{
+    // Resetting the same game keeps whatever symbols were loaded for it
+    if (romPath == symbolsROMPath) return;
+    symbolsROMPath = romPath;
+    debugger.getSymbols().clear();
+    if (romPath.isEmpty()) return;
+    const QFileInfo rom(romPath);
+    const QString path = rom.absoluteDir().filePath(rom.completeBaseName() + QStringLiteral(".sym"));
+    if (QFileInfo::exists(path)) loadSymbols(path);
+}
+
+void DebuggerWindow::loadSymbols(const QString &path)
+{
+    if (!debugger.getSymbols().load(path.toStdString()))
+    {
+        status->setText(tr("Could not read %1").arg(QDir::toNativeSeparators(path)));
+        return;
+    }
+    status->setText(tr("Loaded %n label(s) from %1", nullptr, static_cast<int>(debugger.getSymbols().size()))
+                        .arg(QFileInfo(path).fileName()));
+    breakpointsView->refresh();
+    refreshPanes();
 }
 
 void DebuggerWindow::showEvent(QShowEvent *event)

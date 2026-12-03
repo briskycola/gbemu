@@ -1,0 +1,81 @@
+#include "Debugger/Symbols.hpp"
+#include <fstream>
+#include <sstream>
+
+// Reads hex digits. Returns false if there are none, or too many.
+static bool parseHex(const std::string &text, uint32_t limit, uint32_t &value)
+{
+    if (text.empty() || text.size() > 8) return false;
+    value = 0;
+    for (const char character : text)
+    {
+        uint32_t digit = 0;
+        if (character >= '0' && character <= '9') digit = static_cast<uint32_t>(character - '0');
+        else if (character >= 'a' && character <= 'f') digit = static_cast<uint32_t>(character - 'a' + 10);
+        else if (character >= 'A' && character <= 'F') digit = static_cast<uint32_t>(character - 'A' + 10);
+        else return false;
+        value = value * 16 + digit;
+    }
+    return value <= limit;
+}
+
+size_t Symbols::read(const std::string &text)
+{
+    clear();
+    std::istringstream lines(text);
+    std::string line;
+    while (std::getline(lines, line))
+    {
+        const size_t comment = line.find(';');
+        if (comment != std::string::npos) line.erase(comment);
+
+        // "bank:address name", where the name runs to the end of the line
+        std::istringstream fields(line);
+        std::string place;
+        std::string label;
+        if (!(fields >> place >> label)) continue;
+        const size_t colon = place.find(':');
+        if (colon == std::string::npos) continue;
+        uint32_t bank = 0;
+        uint32_t address = 0;
+        if (!parseHex(place.substr(0, colon), 0xFFFF, bank) || !parseHex(place.substr(colon + 1), 0xFFFF, address))
+            continue;
+
+        const std::pair<uint32_t, uint16_t> where(bank, static_cast<uint16_t>(address));
+        places[label] = where;
+        // Several labels can share a place; the first one names it
+        labels.emplace(where, label);
+    }
+    return places.size();
+}
+
+bool Symbols::load(const std::string &path)
+{
+    std::ifstream file(path, std::ios::binary);
+    if (!file) return false;
+    std::ostringstream text;
+    text << file.rdbuf();
+    read(text.str());
+    return true;
+}
+
+void Symbols::clear()
+{
+    places.clear();
+    labels.clear();
+}
+
+std::string Symbols::labelAt(uint32_t bank, uint16_t address) const
+{
+    const std::map<std::pair<uint32_t, uint16_t>, std::string>::const_iterator found = labels.find({bank, address});
+    return found == labels.end() ? std::string() : found->second;
+}
+
+bool Symbols::find(const std::string &label, uint32_t &bank, uint16_t &address) const
+{
+    const std::map<std::string, std::pair<uint32_t, uint16_t>>::const_iterator found = places.find(label);
+    if (found == places.end()) return false;
+    bank = found->second.first;
+    address = found->second.second;
+    return true;
+}

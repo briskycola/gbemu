@@ -3,6 +3,7 @@
 #include "Debugger/Debugger.hpp"
 #include "Debugger/Disassembler.hpp"
 #include "Frontend/Debugger/Hex.hpp"
+#include "Frontend/Debugger/Places.hpp"
 #include <QFontDatabase>
 #include <QInputDialog>
 #include <QKeyEvent>
@@ -44,17 +45,33 @@ int DisassemblyView::visibleRows() const
     return std::max(1, viewport()->height() / lineHeight());
 }
 
+std::vector<DisassemblyView::Row> DisassemblyView::layoutRows() const
+{
+    std::vector<Row> rows;
+    if (!emulator) return rows;
+    uint16_t address = top;
+    while (static_cast<int>(rows.size()) <= visibleRows())
+    {
+        if (!debugger.labelAt(address).empty()) rows.push_back({address, true});
+        rows.push_back({address, false});
+        address = nextAddress(address);
+    }
+    return rows;
+}
+
 std::vector<uint16_t> DisassemblyView::visibleAddresses() const
 {
     std::vector<uint16_t> addresses;
-    if (!emulator) return addresses;
-    uint16_t address = top;
-    for (int row = 0; row < visibleRows(); row++)
-    {
-        addresses.push_back(address);
-        address = nextAddress(address);
-    }
+    const std::vector<Row> rows = layoutRows();
+    for (int line = 0; line < visibleRows() && line < static_cast<int>(rows.size()); line++)
+        if (!rows[static_cast<size_t>(line)].isLabel) addresses.push_back(rows[static_cast<size_t>(line)].address);
     return addresses;
+}
+
+bool DisassemblyView::isVisible(uint16_t address) const
+{
+    const std::vector<uint16_t> addresses = visibleAddresses();
+    return std::find(addresses.begin(), addresses.end(), address) != addresses.end();
 }
 
 uint16_t DisassemblyView::nextAddress(uint16_t address) const
@@ -101,52 +118,28 @@ void DisassemblyView::scrollLines(int lines)
 void DisassemblyView::moveCursor(int lines)
 {
     if (!emulator) return;
-    std::vector<uint16_t> addresses = visibleAddresses();
-    std::vector<uint16_t>::const_iterator found = std::find(addresses.begin(), addresses.end(), cursor);
-    int row = found == addresses.end() ? 0 : static_cast<int>(found - addresses.begin());
-    if (found == addresses.end()) cursor = top;
+    if (!isVisible(cursor)) cursor = top;
 
     for (int i = 0; i < lines; i++)
     {
         cursor = nextAddress(cursor);
-        if (++row >= visibleRows())
-        {
-            top = nextAddress(top);
-            row--;
-        }
+        // Scroll until it is wholly on screen (or at the top, if even that
+        // doesn't fit with its label)
+        while (!isVisible(cursor) && top != cursor) top = nextAddress(top);
     }
     for (int i = 0; i > lines; i--)
     {
-        if (row == 0)
+        if (cursor == top)
         {
             top = previousAddress(top);
             cursor = top;
+            continue;
         }
-        else
-        {
-            row--;
-            addresses = visibleAddresses();
-            cursor = addresses[static_cast<size_t>(row)];
-        }
+        const std::vector<uint16_t> addresses = visibleAddresses();
+        const std::vector<uint16_t>::const_iterator found = std::find(addresses.begin(), addresses.end(), cursor);
+        cursor = found == addresses.begin() || found == addresses.end() ? top : *(found - 1);
     }
     scrollTo(top);
-}
-
-// What part of the memory map an address is in
-// https://gbdev.io/pandocs/Memory_Map.html
-QString DisassemblyView::regionName(uint16_t address)
-{
-    if (address < 0x4000) return QStringLiteral("ROM0");
-    if (address < 0x8000) return QStringLiteral("ROMX");
-    if (address < 0xA000) return QStringLiteral("VRAM");
-    if (address < 0xC000) return QStringLiteral("SRAM");
-    if (address < 0xE000) return QStringLiteral("WRAM");
-    if (address < 0xFE00) return QStringLiteral("ECHO");
-    if (address < 0xFEA0) return QStringLiteral("OAM ");
-    if (address < 0xFF00) return QStringLiteral("----");
-    if (address < 0xFF80) return QStringLiteral("I/O ");
-    if (address < 0xFFFF) return QStringLiteral("HRAM");
-    return QStringLiteral("IE  ");
 }
 
 void DisassemblyView::showPC(uint16_t address)
@@ -154,8 +147,7 @@ void DisassemblyView::showPC(uint16_t address)
     pc = address;
     showsPC = true;
     cursor = address;
-    const std::vector<uint16_t> addresses = visibleAddresses();
-    if (std::find(addresses.begin(), addresses.end(), address) != addresses.end())
+    if (isVisible(address))
     {
         viewport()->update();
         return;
@@ -180,10 +172,10 @@ void DisassemblyView::goTo(uint16_t address)
 void DisassemblyView::askGoTo()
 {
     bool accepted = false;
-    const QString text = QInputDialog::getText(this, tr("Go To"), tr("Address (hex):"), QLineEdit::Normal,
+    const QString text = QInputDialog::getText(this, tr("Go To"), tr("Address (hex) or label:"), QLineEdit::Normal,
                                                hex::word(cursor), &accepted);
     uint16_t address = 0;
-    if (accepted && hex::parseWord(text, address)) goTo(address);
+    if (accepted && places::parse(debugger, text, address)) goTo(address);
 }
 
 void DisassemblyView::toggleBreakpointAtCursor()
@@ -210,32 +202,46 @@ void DisassemblyView::paintEvent(QPaintEvent *)
     pcBackground.setAlpha(70);
     const QColor breakpointBackground(220, 50, 50, 50);
     const QColor breakpointMark(220, 40, 40);
+    const QColor labelColor = palette().color(QPalette::Link);
 
-    uint16_t address = top;
-    // One more row than fits, cut off at the bottom
-    for (int row = 0; row <= visibleRows(); row++)
+    const std::vector<Row> rows = layoutRows();
+    for (size_t line = 0; line < rows.size(); line++)
     {
+        const uint16_t address = rows[line].address;
+        const QRect rowRect(0, static_cast<int>(line) * height, viewport()->width(), height);
+        const int textLeft = width * disassembly_view::MARK_CHARACTERS;
+
+        if (rows[line].isLabel)
+        {
+            painter.setPen(labelColor);
+            painter.drawText(QRect(textLeft, rowRect.top(), viewport()->width(), height), Qt::AlignVCenter,
+                             QString::fromStdString(debugger.labelAt(address)) + QLatin1Char(':'));
+            continue;
+        }
+
         const Instruction instruction = debugger.disassemble(address);
-        const QRect line(0, row * height, viewport()->width(), height);
         const bool isCursor = address == cursor && hasFocus();
         const bool isPC = showsPC && address == pc;
-        const bool isBreakpoint = debugger.hasBreakpoint(address);
+        const Breakpoint *breakpoint = debugger.breakpointAt(address);
+        const bool isBreakpoint = breakpoint && breakpoint->enabled;
 
-        if (isCursor) painter.fillRect(line, highlight);
-        else if (isPC) painter.fillRect(line, pcBackground);
-        else if (isBreakpoint) painter.fillRect(line, breakpointBackground);
+        if (isCursor) painter.fillRect(rowRect, highlight);
+        else if (isPC) painter.fillRect(rowRect, pcBackground);
+        else if (isBreakpoint) painter.fillRect(rowRect, breakpointBackground);
         if (address == cursor && !hasFocus())
         {
             painter.setPen(QPen(highlight, 1, Qt::DotLine));
-            painter.drawRect(line.adjusted(0, 0, -1, -1));
+            painter.drawRect(rowRect.adjusted(0, 0, -1, -1));
         }
 
-        if (isBreakpoint)
+        if (breakpoint)
         {
-            painter.setPen(Qt::NoPen);
-            painter.setBrush(breakpointMark);
+            // Filled when enabled, hollow when not
             const int size = std::min(height * 2 / 3, width * 5 / 4);
-            painter.drawEllipse(QRect(width / 4, line.top() + (height - size) / 2, size, size));
+            const QRect dot(width / 4, rowRect.top() + (height - size) / 2, size, size);
+            painter.setPen(breakpoint->enabled ? QPen(Qt::NoPen) : QPen(breakpointMark, 1.5));
+            painter.setBrush(breakpoint->enabled ? QBrush(breakpointMark) : QBrush(Qt::NoBrush));
+            painter.drawEllipse(dot);
             painter.setBrush(Qt::NoBrush);
         }
 
@@ -243,8 +249,8 @@ void DisassemblyView::paintEvent(QPaintEvent *)
         if (isPC)
         {
             // An arrow pointing at the instruction
-            const int arrowTop = line.top() + height / 5;
-            const int arrowBottom = line.bottom() - height / 5;
+            const int arrowTop = rowRect.top() + height / 5;
+            const int arrowBottom = rowRect.bottom() - height / 5;
             const QPoint arrow[3] =
             {
                 QPoint(width * 3 / 2, arrowTop),
@@ -260,16 +266,14 @@ void DisassemblyView::paintEvent(QPaintEvent *)
 
         QString bytes;
         for (uint8_t i = 0; i < instruction.length; i++) bytes += hex::byte(instruction.bytes[i]) + QLatin1Char(' ');
-        int x = width * disassembly_view::MARK_CHARACTERS;
-        painter.drawText(QRect(x, line.top(), viewport()->width(), height), Qt::AlignVCenter,
-                         regionName(address) + QLatin1Char(':') + hex::word(address));
+        int x = textLeft;
+        painter.drawText(QRect(x, rowRect.top(), viewport()->width(), height), Qt::AlignVCenter,
+                         places::current(debugger, address));
         x += width * disassembly_view::ADDRESS_CHARACTERS;
-        painter.drawText(QRect(x, line.top(), viewport()->width(), height), Qt::AlignVCenter, bytes);
+        painter.drawText(QRect(x, rowRect.top(), viewport()->width(), height), Qt::AlignVCenter, bytes);
         x += width * disassembly_view::BYTES_CHARACTERS;
-        painter.drawText(QRect(x, line.top(), viewport()->width(), height), Qt::AlignVCenter,
+        painter.drawText(QRect(x, rowRect.top(), viewport()->width(), height), Qt::AlignVCenter,
                          QString::fromStdString(instruction.text));
-
-        address = static_cast<uint16_t>(address + instruction.length);
     }
 }
 
@@ -290,10 +294,11 @@ void DisassemblyView::keyPressEvent(QKeyEvent *event)
 void DisassemblyView::mousePressEvent(QMouseEvent *event)
 {
     if (!emulator || event->button() != Qt::LeftButton) return;
-    const std::vector<uint16_t> addresses = visibleAddresses();
-    const int row = static_cast<int>(event->position().y()) / lineHeight();
-    if (row < 0 || row >= static_cast<int>(addresses.size())) return;
-    cursor = addresses[static_cast<size_t>(row)];
+    const std::vector<Row> rows = layoutRows();
+    const int line = static_cast<int>(event->position().y()) / lineHeight();
+    if (line < 0 || line >= static_cast<int>(rows.size())) return;
+    // A label's line selects the instruction it names
+    cursor = rows[static_cast<size_t>(line)].address;
     // The marks column toggles a breakpoint
     if (event->position().x() < characterWidth() * disassembly_view::MARK_CHARACTERS) toggleBreakpointAtCursor();
     viewport()->update();

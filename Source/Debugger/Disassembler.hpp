@@ -8,6 +8,7 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <string>
 
 namespace debugger
@@ -31,13 +32,21 @@ struct Instruction
 class Disassembler
 {
     public:
+        // The label of an address, or "" if it has none
+        using Labeler = std::function<std::string(uint16_t address)>;
+
         // How many bytes the instruction starting with this opcode takes.
         // STOP takes 2, since a padding byte follows it.
         static uint8_t length(uint8_t opcode);
 
         // The instruction at address, given the bytes there. Bytes past its
-        // length are ignored. Relative jumps show where they go.
-        static Instruction disassemble(uint16_t address, const std::array<uint8_t, debugger::MAX_INSTRUCTION_LENGTH> &bytes);
+        // length are ignored. Relative jumps show where they go. With a
+        // labeler, addresses the instruction jumps to, calls or reads and
+        // writes show as their labels: "call Main", "ld a, [wLives]". Other
+        // 16-bit numbers stay numbers, since "ld hl, $C000" may not be an
+        // address at all.
+        static Instruction disassemble(uint16_t address, const std::array<uint8_t, debugger::MAX_INSTRUCTION_LENGTH> &bytes,
+                                       const Labeler &labeler = Labeler());
 
         // Whether an opcode calls a subroutine (CALL, conditional or not, and
         // RST), which returns to the instruction after it
