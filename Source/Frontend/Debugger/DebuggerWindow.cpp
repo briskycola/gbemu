@@ -35,12 +35,15 @@ DebuggerWindow::DebuggerWindow(QWidget *parent) : QWidget(parent, Qt::Window)
     stepIntoAction = addCommand(tr("Step Into"), QKeySequence(Qt::Key_F7), &DebuggerWindow::stepInto);
     stepOverAction = addCommand(tr("Step Over"), QKeySequence(Qt::Key_F8), &DebuggerWindow::stepOver);
     stepOutAction = addCommand(tr("Step Out"), QKeySequence(Qt::SHIFT | Qt::Key_F8), &DebuggerWindow::stepOut);
+    // Runs to the end of the frame, so its sound plays, and pauses at the
+    // start of the next one. Holding the key steps frame after frame.
+    stepFrameAction = addCommand(tr("Step Frame"), QKeySequence(Qt::Key_F6), &DebuggerWindow::stepFrame);
     runToCursorAction = addCommand(tr("Run to Cursor"), QKeySequence(Qt::Key_F4), &DebuggerWindow::runToCursor);
     toggleBreakpointAction = addCommand(tr("Toggle Breakpoint"), QKeySequence(Qt::Key_F2),
                                         &DebuggerWindow::toggleBreakpointAtCursor);
     goToAction = addCommand(tr("Go To…"), QKeySequence(Qt::CTRL | Qt::Key_G), &DebuggerWindow::goToAddress);
     for (QAction *action : {runAction, breakAction, stepIntoAction, stepOverAction, stepOutAction,
-                            runToCursorAction})
+                            stepFrameAction, runToCursorAction})
         toolBar->addAction(action);
     toolBar->addSeparator();
     toolBar->addAction(toggleBreakpointAction);
@@ -94,6 +97,7 @@ QAction *DebuggerWindow::addCommand(const QString &text, const QKeySequence &sho
 
 void DebuggerWindow::run()
 {
+    frameStepPending = false;
     debugger.run();
     resume(tr("Running"));
 }
@@ -122,8 +126,16 @@ void DebuggerWindow::stepOut()
     resume(tr("Stepping out…"));
 }
 
+void DebuggerWindow::stepFrame()
+{
+    frameStepPending = true;
+    debugger.run();
+    resume(tr("Running to the end of the frame…"));
+}
+
 void DebuggerWindow::runToCursor()
 {
+    frameStepPending = false;
     const uint16_t target = disassembly->cursorAddress();
     debugger.runTo(target);
     resume(tr("Running to %1…").arg(hex::word(target)));
@@ -171,6 +183,7 @@ void DebuggerWindow::setEmulator(Emulator *newEmulator)
     attached = false;
     emulator = newEmulator;
     paused = false;
+    frameStepPending = false;
     disassembly->setEmulator(emulator);
     registers->setEmulator(emulator);
     memory->setEmulator(emulator);
@@ -196,6 +209,7 @@ void DebuggerWindow::updateActions()
     stepIntoAction->setEnabled(canStep);
     stepOverAction->setEnabled(canStep);
     stepOutAction->setEnabled(canStep);
+    stepFrameAction->setEnabled(canStep);
     breakAction->setEnabled(emulator && !paused);
     runToCursorAction->setEnabled(emulator != nullptr);
     toggleBreakpointAction->setEnabled(emulator != nullptr);
@@ -222,8 +236,18 @@ void DebuggerWindow::resume(const QString &message)
     if (listener) listener->debuggerResumed();
 }
 
+void DebuggerWindow::frameDone()
+{
+    if (!frameStepPending) return;
+    frameStepPending = false;
+    // Pause before the next frame's first instruction
+    debugger.stepInto();
+}
+
 void DebuggerWindow::showPause()
 {
+    // Whatever paused it, a frame being stepped is over
+    frameStepPending = false;
     paused = true;
     updateAttachment();
     if (!isVisible()) show();
@@ -264,6 +288,7 @@ void DebuggerWindow::showEvent(QShowEvent *event)
 void DebuggerWindow::closeEvent(QCloseEvent *event)
 {
     windowOpen = false;
+    frameStepPending = false;
     if (paused)
     {
         debugger.run();
