@@ -129,14 +129,14 @@ void MainWindow::offerRestart()
 {
     if (!emulator) return;
     const QMessageBox::StandardButton answer = QMessageBox::question(
-        this, tr("gbemu"), tr("Restart the current game to use the new settings?"));
+        this, tr("bitrex"), tr("Restart the current game to use the new settings?"));
     if (answer == QMessageBox::Yes && confirmUnplug()) openROM(QString::fromStdString(currentROMPath));
 }
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), settings(Settings::load())
 {
-    setWindowTitle("gbemu");
+    setWindowTitle("bitrex");
     screen = new ScreenWidget(this);
     screen->applySettings(settings);
     setCentralWidget(screen);
@@ -150,7 +150,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(openAction, &QAction::triggered, this, &MainWindow::openROMDialog);
     QAction *closeAction = fileMenu->addAction(tr("&Close ROM"));
     connect(closeAction, &QAction::triggered, this, [this] { if (confirmUnplug()) closeROM(); });
-    // macOS moves Exit to the app menu, as Quit gbemu
+    // macOS moves Exit to the app menu, as Quit bitrex
 #ifndef Q_OS_MACOS
     fileMenu->addSeparator();
 #endif
@@ -315,18 +315,18 @@ void MainWindow::setUpAudioOutput()
 
 void MainWindow::showError(const QString &message)
 {
-    QMessageBox::critical(this, tr("gbemu"), message);
+    QMessageBox::critical(this, tr("bitrex"), message);
 }
 
 // The emulator hit a state it can't continue from. The game's save is
 // written first, since its RAM is still intact, then the error is shown and
-// gbemu closes when it is dismissed.
+// bitrex closes when it is dismissed.
 void MainWindow::fatalError(const QString &message)
 {
     timer->stop();
     if (audioSink) audioSink->stop();
 
-    QString text = tr("gbemu ran into an error it can't recover from and has to close.\n\n%1").arg(message);
+    QString text = tr("bitrex ran into an error it can't recover from and has to close.\n\n%1").arg(message);
     if (emulator)
     {
         if (!emulator->getSaveData().empty()) text += tr("\n\nThe game's save was written before closing.");
@@ -339,7 +339,7 @@ void MainWindow::fatalError(const QString &message)
         emulator.reset();
     }
 
-    QMessageBox::critical(this, tr("gbemu"), text);
+    QMessageBox::critical(this, tr("bitrex"), text);
     QApplication::exit(EXIT_FAILURE);
 }
 
@@ -359,8 +359,8 @@ void MainWindow::reportUncaughtException()
     catch (...)
     {
     }
-    QMessageBox::critical(nullptr, tr("gbemu"),
-        tr("gbemu ran into an error it can't recover from and has to close.\n\n%1").arg(message));
+    QMessageBox::critical(nullptr, tr("bitrex"),
+        tr("bitrex ran into an error it can't recover from and has to close.\n\n%1").arg(message));
     std::abort();
 }
 
@@ -382,11 +382,11 @@ void MainWindow::closeROM()
     updateWindowTitle();
 }
 
-// "gbemu - game.gb", with "(Paused)" while paused
+// "bitrex - game.gb", with "(Paused)" while paused
 void MainWindow::updateWindowTitle()
 {
     QString title = currentROMPath.empty()
-        ? tr("gbemu") : tr("gbemu - %1").arg(QFileInfo(QString::fromStdString(currentROMPath)).fileName());
+        ? tr("bitrex") : tr("bitrex - %1").arg(QFileInfo(QString::fromStdString(currentROMPath)).fileName());
     if (pauseAction->isChecked()) title += pausedByPartner ? tr(" (Paused by the other player)") : tr(" (Paused)");
     if (debuggerWindow->isPaused()) title += tr(" (Paused in the debugger)");
     if (link->isConnected()) title += tr(" (Linked)");
@@ -416,7 +416,7 @@ bool MainWindow::openROM(const QString &filename)
         {
             const QString name = Settings::consoleName(console);
             const QMessageBox::StandardButton answer = QMessageBox::question(
-                this, tr("gbemu"),
+                this, tr("bitrex"),
                 tr("This game needs the %1 BIOS, and none has been chosen yet "
                    "(or the chosen file is missing).\n\nOpen Settings to choose it now?").arg(name));
             if (answer != QMessageBox::Yes) return false;
@@ -746,7 +746,7 @@ void MainWindow::showLinkMessage(const QString &message)
 bool MainWindow::confirmUnplug()
 {
     if (!link->linkCable().exchangedRecently()) return true;
-    return QMessageBox::warning(this, tr("gbemu"),
+    return QMessageBox::warning(this, tr("bitrex"),
         tr("The games exchanged data a moment ago. Interrupting a trade can damage both players' saves.\n\nContinue?"),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
 }

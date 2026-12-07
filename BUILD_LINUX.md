@@ -1,6 +1,6 @@
-# Building gbemu on Linux
+# Building bitrex on Linux
 
-This guide covers building gbemu from source on the major Linux distributions, with GCC or Clang,
+This guide covers building bitrex from source on the major Linux distributions, with GCC or Clang,
 CMake and the Qt 6 packages your distribution provides.
 
 - [Supported distributions](#supported-distributions)
@@ -16,7 +16,7 @@ CMake and the Qt 6 packages your distribution provides.
 
 ## Supported distributions
 
-gbemu builds with the packages from these distributions and the distributions based on them:
+bitrex builds with the packages from these distributions and the distributions based on them:
 
 - **Ubuntu 22.04 or newer**, including Linux Mint 21 or newer, Pop!_OS 22.04 or newer, elementary OS
   7 or newer, and Zorin OS 17 or newer
@@ -103,7 +103,7 @@ Qt Multimedia plays audio only with one of its audio USE flags, which are off by
 `pulseaudio`, which works with PulseAudio and with PipeWire's PulseAudio server, the usual setup:
 
 ```sh
-echo "dev-qt/qtmultimedia pulseaudio" | sudo tee /etc/portage/package.use/gbemu
+echo "dev-qt/qtmultimedia pulseaudio" | sudo tee /etc/portage/package.use/bitrex
 ```
 
 To use PipeWire directly instead, write `pipewire` in place of `pulseaudio`. Then install the
@@ -114,7 +114,7 @@ sudo emerge --ask dev-build/cmake dev-vcs/git dev-qt/qtbase dev-qt/qtmultimedia
 ```
 
 Gentoo installs GCC with the base system. Qt Base's default USE flags already include `gui`,
-`widgets` and `X`, which gbemu needs.
+`widgets` and `X`, which bitrex needs.
 
 ### Void Linux
 
@@ -131,7 +131,7 @@ line in `/etc/apk/repositories`. Then install the packages:
 sudo apk add build-base cmake git qt6-qtbase-dev qt6-qtbase-x11 qt6-qtwayland qt6-qtmultimedia-dev qt6-qtmultimedia-ffmpeg
 ```
 
-Alpine splits Qt's display support out of Qt Base: `qt6-qtbase-x11` lets gbemu open windows on
+Alpine splits Qt's display support out of Qt Base: `qt6-qtbase-x11` lets bitrex open windows on
 X11, and `qt6-qtwayland` on Wayland. `qt6-qtmultimedia-ffmpeg` is the backend Qt Multimedia uses
 for audio. On a system without `sudo`, run the command as root with `doas` or `su`.
 
@@ -140,15 +140,15 @@ for audio. On a system without `sudo`, run the command as root with `doas` or `s
 Clone the repository and enter it:
 
 ```sh
-git clone https://github.com/briskycola/gbemu.git
-cd gbemu
+git clone https://github.com/briskycola/gbemu.git bitrex
+cd bitrex
 ```
 
 The commands in the rest of this guide run from this folder, the repository root.
 
 ## 3. Build
 
-gbemu builds in Release, which is optimized for playing games, or Debug, which is for debugging the
+bitrex builds in Release, which is optimized for playing games, or Debug, which is for debugging the
 emulator. Release is the default.
 
 Every command in this guide configures and builds the `build` folder, with the options for that
@@ -171,7 +171,7 @@ cmake -B build
 cmake --build build --parallel
 ```
 
-The executable is created at `build/gbemu`. Release builds are compiled with `-O2`.
+The executable is created at `build/bitrex`. Release builds are compiled with `-O2`.
 
 ### Debug build
 
@@ -182,7 +182,7 @@ cmake -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --parallel
 ```
 
-The executable is created at `build/gbemu`. Debug builds are compiled with `-g -Og`, which keeps
+The executable is created at `build/bitrex`. Debug builds are compiled with `-g -Og`, which keeps
 them debuggable while still fast enough to play.
 
 ### Other build types
@@ -200,28 +200,28 @@ cmake -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build --parallel
 ```
 
-The executable is created at `build/gbemu`.
+The executable is created at `build/bitrex`.
 
 ## 4. Run
 
-Start gbemu from the repository root:
+Start bitrex from the repository root:
 
 ```sh
-./build/gbemu
+./build/bitrex
 ```
 
 To start a game straight away, pass the ROM's path:
 
 ```sh
-./build/gbemu path/to/game.gbc
+./build/bitrex path/to/game.gbc
 ```
 
-gbemu runs from its build folder and doesn't need to be installed. See [Run](README.md#run) in the
+bitrex runs from its build folder and doesn't need to be installed. See [Run](README.md#run) in the
 README for how to open games, set up the BIOS files, and change the settings.
 
 ## 5. Install
 
-Installing gbemu is optional. It puts gbemu in your desktop's applications menu with its icon, and
+Installing bitrex is optional. It puts bitrex in your desktop's applications menu with its icon, and
 lets Wayland desktops show the icon in the taskbar and the window switcher.
 
 To install it for yourself only, into `~/.local`:
@@ -238,9 +238,9 @@ sudo cmake --install build
 
 This installs the program into the prefix's `bin` folder, the applications menu entry into
 `share/applications`, and the icons into `share/icons/hicolor`, all named
-`io.github.briskycola.gbemu`. Some desktops only show a new entry after you log out and back in.
+`io.github.briskycola.bitrex`. Some desktops only show a new entry after you log out and back in.
 
-After rebuilding, install again to update the installed gbemu. To uninstall it, delete the files
+After rebuilding, install again to update the installed bitrex. To uninstall it, delete the files
 the last install listed in `build/install_manifest.txt`, with `sudo` if you installed it for every
 user:
 
@@ -287,7 +287,7 @@ Its package is `clang` on Ubuntu, Debian, Fedora, RHEL, Arch, openSUSE and Void,
 
 ### Use a Qt from the Qt installer
 
-gbemu uses your distribution's Qt by default. To use a Qt installed with the
+bitrex uses your distribution's Qt by default. To use a Qt installed with the
 [Qt Online Installer](https://www.qt.io/download-qt-installer) instead, point CMake to it with
 `CMAKE_PREFIX_PATH`. For example, for Qt 6.8.0 installed in `~/Qt`:
 
@@ -308,7 +308,7 @@ ln -s build/compile_commands.json .
 ```
 
 Qt Creator and CLion can also open `CMakeLists.txt` directly as a project, and configure and build
-gbemu themselves.
+bitrex themselves.
 
 ## Updating and rebuilding
 
@@ -357,7 +357,7 @@ CMake stops with `CMake 3.22 or higher is required`. Every distribution listed i
 release, install a current CMake from [cmake.org](https://cmake.org/download/) or with
 `pip install cmake`.
 
-### gbemu doesn't start: "Could not load the Qt platform plugin xcb"
+### bitrex doesn't start: "Could not load the Qt platform plugin xcb"
 
 Qt 6.5 and newer need the XCB cursor library to open windows on X11. Install it:
 
@@ -380,5 +380,5 @@ check the setup for your distribution:
   in [Gentoo](#gentoo). After changing it, rebuild it with
   `sudo emerge --ask --changed-use dev-qt/qtmultimedia`.
 
-Finally, check that gbemu isn't muted and uses the right output device, on the **Audio** page of
+Finally, check that bitrex isn't muted and uses the right output device, on the **Audio** page of
 **Settings > Settings...**.

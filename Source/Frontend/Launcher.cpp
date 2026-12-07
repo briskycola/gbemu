@@ -13,7 +13,7 @@
 namespace launcher
 {
     // Set in the copy's environment, so it knows not to start another
-    static constexpr const char *DETACHED_COPY_VARIABLE = "GBEMU_DETACHED_COPY";
+    static constexpr const char *DETACHED_COPY_VARIABLE = "BITREX_DETACHED_COPY";
 }
 
 bool Launcher::isDetachedCopy()

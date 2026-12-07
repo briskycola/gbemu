@@ -71,7 +71,7 @@ class SettingsDialog final : public QDialog
         // any. Returns whether each has a key of its own.
         bool checkButtonKeys(const Settings &edited);
 
-        // An empty path is fine (gbemu asks for it when a game needs it), but
+        // An empty path is fine (bitrex asks for it when a game needs it), but
         // a chosen file has to exist and be a BIOS of the right size.
         // Explains what is wrong, if anything. Returns whether it is usable.
         bool checkBootROM(const QString &path, const QString &name, size_t expectedSize);

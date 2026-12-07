@@ -1,12 +1,12 @@
 #pragma once
 
-// Starting gbemu starts a copy of itself that runs on its own, and the first
+// Starting bitrex starts a copy of itself that runs on its own, and the first
 // process exits at once, so the shell that started it gets its prompt back.
 // The copy never depends on the terminal: it doesn't read from or write to
 // it, it runs in its own session on Unix, and on Windows outside the
 // terminal's job, so closing the terminal doesn't end it.
 //
-// On macOS, gbemu started from Finder, the Dock or open doesn't start a copy:
+// On macOS, bitrex started from Finder, the Dock or open doesn't start a copy:
 // it already runs on its own, and macOS keeps track of the app by the process
 // it started, so that process has to stay.
 class Launcher

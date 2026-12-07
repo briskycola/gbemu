@@ -1,3 +1,0 @@
-// gbemu.exe's resources on Windows. CMake fills in the icon's path.
-// Qt also uses IDI_ICON1 as the default icon of gbemu's windows.
-IDI_ICON1 ICON "@GBEMU_ICON_ICO@"

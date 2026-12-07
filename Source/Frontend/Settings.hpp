@@ -8,7 +8,7 @@
 #include <vector>
 
 // The emulator's user settings, stored as JSON in the per-user
-// configuration folder (on Windows, %LOCALAPPDATA%\gbemu\settings.json):
+// configuration folder (on Windows, %LOCALAPPDATA%\bitrex\settings.json):
 //
 // {
 //     "bootROMs": {
