@@ -131,15 +131,6 @@ open build/bitrex.app
 You can also double-click `bitrex.app` in the `build` folder in Finder. While it runs, bitrex has an
 icon in the Dock; right-click it and choose **Options > Keep in Dock** to start it from there.
 
-To start a game straight away, run the program inside the app with the ROM's path:
-
-```sh
-./build/bitrex.app/Contents/MacOS/bitrex path/to/game.gbc
-```
-
-Like on Linux, bitrex then starts a copy of itself and returns at once, so Terminal gets its prompt
-back, and closing Terminal doesn't close bitrex.
-
 The app uses the Qt that Homebrew installed, so it runs on the Mac that built it as long as
 Homebrew's Qt stays installed. You can move it to the Applications folder. See
 [Usage](README.md#usage) in the README for how to open games, set up the BIOS files, and change the

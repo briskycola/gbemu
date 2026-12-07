@@ -6,14 +6,12 @@
 #include <QGuiApplication>
 #include <QIcon>
 #include <QString>
-#include <QStringList>
 #include <exception>
 
-// Usage: bitrex [rom]
-//
-// Started from a terminal, bitrex runs as a copy of itself, detached from the
-// terminal, and returns at once (see Launcher). Boot ROMs are chosen in the
-// Settings window.
+// bitrex is used only through its windows: games are opened with File > Open
+// ROM, and boot ROMs are chosen in the Settings window. It takes no command
+// line arguments. Started from a terminal, it runs as a copy of itself,
+// detached from the terminal, and returns at once (see Launcher).
 int main(int argc, char **argv)
 {
     // Start the detached copy, with only Qt's core so this exits quickly. If
@@ -41,11 +39,7 @@ int main(int argc, char **argv)
     // Errors the window doesn't catch still get a message before bitrex ends
     std::set_terminate(MainWindow::reportUncaughtException);
 
-    // The first argument is the ROM
-    const QStringList romArguments = QCoreApplication::arguments().mid(1);
-
     MainWindow window;
     window.show();
-    if (!romArguments.isEmpty()) window.loadInitialROM(romArguments.first());
     return application.exec();
 }

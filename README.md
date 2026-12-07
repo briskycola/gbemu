@@ -171,11 +171,8 @@ Start the program the build made. Where it is depends on your system:
 | Windows (MSYS2 UCRT64 shell) | `./build/bitrex.exe` |
 | Windows (MSVC) | `.\build\Release\bitrex.exe` |
 
-A ROM can also be passed on the command line:
-
-```sh
-./build/bitrex path/to/game.gbc
-```
+bitrex is used entirely through its windows and takes no command line arguments: open games with
+**File > Open ROM...**, as in [Opening games](#opening-games).
 
 bitrex starts a copy of itself that runs on its own and returns right away, so the shell gets its
 prompt back. The copy doesn't depend on the terminal: closing the terminal doesn't close bitrex,

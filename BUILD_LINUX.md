@@ -210,12 +210,6 @@ Start bitrex from the repository root:
 ./build/bitrex
 ```
 
-To start a game straight away, pass the ROM's path:
-
-```sh
-./build/bitrex path/to/game.gbc
-```
-
 bitrex runs from its build folder and doesn't need to be installed. See [Usage](README.md#usage) in
 the README for how to open games, set up the BIOS files, and change the settings.
 

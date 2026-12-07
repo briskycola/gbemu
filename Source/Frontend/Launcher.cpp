@@ -43,7 +43,6 @@ bool Launcher::startDetachedCopy()
 {
     QProcess detachedCopy;
     detachedCopy.setProgram(QCoreApplication::applicationFilePath());
-    detachedCopy.setArguments(QCoreApplication::arguments().mid(1));
 
     QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
     environment.insert(launcher::DETACHED_COPY_VARIABLE, QStringLiteral("1"));
