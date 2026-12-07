@@ -70,7 +70,7 @@ namespace linkcable
     static constexpr size_t BYE_BYTES      = 0;
 }
 
-// What two linked gbemus tell each other
+// What two linked copies of bitrex tell each other
 // https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html
 enum class LinkMessageType : uint8_t
 {
@@ -83,7 +83,7 @@ enum class LinkMessageType : uint8_t
     Bye      = 7, // The player disconnected
 };
 
-// The messages two linked gbemus send each other, and how they become bytes.
+// The messages two linked copies of bitrex send each other, and how they become bytes.
 // Each is a 2-byte length, a type byte and that type's fields, all big endian.
 // The length counts the type and the fields.
 //
@@ -201,7 +201,7 @@ class IncomingTransfer
         void setDue(uint64_t value) { due = value; }
 };
 
-// One end of a link cable to another gbemu. It knows nothing about sockets:
+// One end of a link cable to another bitrex. It knows nothing about sockets:
 // messages to send are collected in an outbox, and received ones are handed to
 // receive(). It outlives the games, so a ROM can be opened, reset or closed
 // while the cable stays connected.

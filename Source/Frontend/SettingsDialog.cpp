@@ -87,7 +87,7 @@ QWidget* SettingsDialog::createBIOSPage(const Settings &settings)
     superGameBoyBootROMEdit = addBootROMRow(grid, 2, tr("SGB BIOS file:"), settings.superGameBoyBootROM,
                                             &SettingsDialog::browseForSuperGameBoyBootROM);
 
-    QLabel *note = new QLabel(tr("gbemu does not include any BIOS. Every game starts by running the "
+    QLabel *note = new QLabel(tr("bitrex does not include any BIOS. Every game starts by running the "
                                  "BIOS of the console it is emulated on, so choose your own dumps: "
                                  "a %1-byte Game Boy BIOS, a %2-byte Game Boy Color BIOS and a "
                                  "%1-byte Super Game Boy BIOS.")

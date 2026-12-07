@@ -68,7 +68,7 @@ std::string unsupportedCartridgeMessage(uint8_t type)
     const std::string name = cartridgeTypeName(type);
     if (name.empty())
         return "This game's cartridge type, " + code + ", isn't one Pan Docs lists.";
-    return "This game's cartridge is " + name + " (type " + code + "), which gbemu doesn't support.";
+    return "This game's cartridge is " + name + " (type " + code + "), which bitrex doesn't support.";
 }
 
 // Cartridge types with a battery: MBC1, MBC2, ROM, MMM01, MBC3 (with or without

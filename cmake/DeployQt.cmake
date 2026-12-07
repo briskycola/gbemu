@@ -3,14 +3,14 @@
 
 include_guard(GLOBAL)
 
-# gbemu_deploy_qt(<target>)
+# bitrex_deploy_qt(<target>)
 #
 # MSVC: vcpkg copies the DLLs <target> links next to it, but not Qt's plugins
 # (the Windows platform plugin, styles, multimedia). windeployqt copies those.
 # vcpkg's Qt has a windeployqt.debug.bat that deploys the Debug plugins for
 # Debug builds. Elsewhere this does nothing: on Linux, programs find Qt's
 # plugins where Qt is installed, and MSYS2 builds run from the UCRT64 shell.
-function(gbemu_deploy_qt target)
+function(bitrex_deploy_qt target)
     if(NOT MSVC OR NOT TARGET Qt6::windeployqt)
         return()
     endif()

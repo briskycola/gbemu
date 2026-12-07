@@ -113,7 +113,7 @@ void TcpLinkCable::socketLost(const QString &reason)
 {
     const bool wasGreeted = greeted;
     dropSocket();
-    // Something other than gbemu connected, so keep waiting for the player
+    // Something other than bitrex connected, so keep waiting for the player
     if (state == LinkState::Hosting && !wasGreeted) return;
 
     const bool wasJoining = state == LinkState::Joining;
@@ -139,7 +139,7 @@ void TcpLinkCable::read()
     }
     if (socket && decoder.failed())
     {
-        socketLost(tr("the other side isn't a compatible gbemu"));
+        socketLost(tr("the other side isn't a compatible bitrex"));
         return;
     }
     sendPending();

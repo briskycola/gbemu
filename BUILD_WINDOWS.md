@@ -1,12 +1,12 @@
-# Building gbemu on Windows
+# Building bitrex on Windows
 
-gbemu builds on Windows in one of two ways:
+bitrex builds on Windows in one of two ways:
 
 - [MSVC](#msvc-visual-studio-2026), with Visual Studio 2026. Qt comes from Visual Studio's vcpkg
   and stays inside the repository, so nothing is installed system-wide.
 - [MSYS2 UCRT64](#msys2-ucrt64), with GCC or Clang and MSYS2's Qt.
 
-Both build for 64-bit x86 Windows (x64). gbemu builds in Release, which is optimized for playing
+Both build for 64-bit x86 Windows (x64). bitrex builds in Release, which is optimized for playing
 games, or Debug, which is for debugging the emulator. CMake's other two build types, RelWithDebInfo
 and MinSizeRel, work too.
 
@@ -67,7 +67,7 @@ winget install --id Kitware.CMake --source winget
 
 ### How Qt is installed
 
-When CMake configures gbemu outside MSYS2, it finds Visual Studio's vcpkg (through `VCPKG_ROOT`,
+When CMake configures bitrex outside MSYS2, it finds Visual Studio's vcpkg (through `VCPKG_ROOT`,
 or through `vswhere` if that isn't set). vcpkg then builds Qt from source, as listed in
 `vcpkg.json`. It uses the CMake, Ninja, Git and PowerShell 7 already installed instead of
 downloading its own.
@@ -110,13 +110,13 @@ cmake -B build -DCMAKE_BUILD_TYPE=Debug
 ```
 
 Then build, choosing the build type with `--config`. To build Release, which creates
-`build/Release/gbemu.exe`:
+`build/Release/bitrex.exe`:
 
 ```powershell
 cmake --build build --config Release --parallel
 ```
 
-To build Debug, which creates `build/Debug/gbemu.exe`:
+To build Debug, which creates `build/Debug/bitrex.exe`:
 
 ```powershell
 cmake --build build --config Debug --parallel
@@ -155,7 +155,7 @@ A folder configured with no option can build them too, with `--config`:
 cmake --build build --config RelWithDebInfo --parallel
 ```
 
-This creates `build/RelWithDebInfo/gbemu.exe`. To make the folder build only one of them, and get
+This creates `build/RelWithDebInfo/bitrex.exe`. To make the folder build only one of them, and get
 only a Release Qt, configure it with `-DCMAKE_BUILD_TYPE`:
 
 ```powershell
@@ -181,23 +181,22 @@ cmake --build --preset msvc-debug --parallel
 ```
 
 They work the same as `cmake -B` with `-DCMAKE_BUILD_TYPE`, and create
-`build-release/Release/gbemu.exe` and `build-debug/Debug/gbemu.exe`. Unlike the commands above, the
-presets use their own folders, so Visual Studio can switch between them without starting a folder
-over. The presets need CMake 3.25 or
-newer, which Visual Studio 2026 includes.
+`build-release/Release/bitrex.exe` and `build-debug/Debug/bitrex.exe`. Unlike the commands above,
+the presets use their own folders, so Visual Studio can switch between them without starting a
+folder over. The presets need CMake 3.25 or newer, which Visual Studio 2026 includes.
 
 ### Build in Visual Studio
 
-Visual Studio can build gbemu in two ways.
+Visual Studio can build bitrex in two ways.
 
 To work from the repository folder, open it with **File > Open > Folder**. Visual Studio reads
 `CMakePresets.json` and offers **MSVC Release** and **MSVC Debug** in the configuration list on the
-toolbar. Choose one, and choose **gbemu.exe** in the startup item list next to it. Then build with
-**Build > Build All**, and start gbemu with **Debug > Start Debugging** (F5).
+toolbar. Choose one, and choose **bitrex.exe** in the startup item list next to it. Then build with
+**Build > Build All**, and start bitrex with **Debug > Start Debugging** (F5).
 
 To work from a Visual Studio solution, configure a folder with `cmake -B build` first. CMake creates
-a solution for gbemu in the `build` folder. Open it in Visual Studio and choose **Release** or
-**Debug** in the configuration list on the toolbar. **Build > Build Solution** builds gbemu, and
+a solution for bitrex in the `build` folder. Open it in Visual Studio and choose **Release** or
+**Debug** in the configuration list on the toolbar. **Build > Build Solution** builds bitrex, and
 **Debug > Start Debugging** (F5) builds and starts it.
 
 ### Build with Ninja
@@ -212,7 +211,7 @@ cmake --build build
 ```
 
 A Ninja folder holds one build type. Release is the default, and the executable is created at
-`build/gbemu.exe`. For a Debug build, add `-DCMAKE_BUILD_TYPE=Debug`:
+`build/bitrex.exe`. For a Debug build, add `-DCMAKE_BUILD_TYPE=Debug`:
 
 ```powershell
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
@@ -230,7 +229,7 @@ with `--config`.
 
 ### Use a different vcpkg
 
-gbemu uses Visual Studio's vcpkg by default. To use another copy of vcpkg, such as a clone of
+bitrex uses Visual Studio's vcpkg by default. To use another copy of vcpkg, such as a clone of
 [the vcpkg repository](https://github.com/microsoft/vcpkg), set `VCPKG_ROOT` to its folder before
 configuring `build`, and add `--fresh` if `build` was configured before. Run this from a **Developer PowerShell for VS 2026**, so Ninja,
 which vcpkg uses to build Qt, is on the path:
@@ -246,7 +245,7 @@ Passing vcpkg's toolchain file directly works the same way:
 cmake -B build -DCMAKE_TOOLCHAIN_FILE="C:\src\vcpkg\scripts\buildsystems\vcpkg.cmake"
 ```
 
-Everything this vcpkg downloads, builds and installs for gbemu still stays in `.vcpkg/`.
+Everything this vcpkg downloads, builds and installs for bitrex still stays in `.vcpkg/`.
 
 ### Compiler flags
 
@@ -264,16 +263,16 @@ Each build has the Qt DLLs and plugins it needs copied next to it (by vcpkg and 
 it runs from any terminal, or by double-clicking it in File Explorer:
 
 ```powershell
-.\build\Release\gbemu.exe
+.\build\Release\bitrex.exe
 ```
 
 To start a game straight away, pass the ROM's path:
 
 ```powershell
-.\build\Release\gbemu.exe path\to\game.gbc
+.\build\Release\bitrex.exe path\to\game.gbc
 ```
 
-gbemu runs from its build folder and doesn't need to be installed. See [Run](README.md#run) in the
+bitrex runs from its build folder and doesn't need to be installed. See [Run](README.md#run) in the
 README for how to open games, set up the BIOS files, and change the settings.
 
 ### Updating and rebuilding
@@ -365,7 +364,7 @@ pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake \
 Use `mingw-w64-ucrt-x86_64-cmake`, not the plain `cmake` package: that one is built for the MSYS
 environment and fails to configure Qt.
 
-Build from the UCRT64 shell. gbemu doesn't build from MSYS2's other shells (MSYS, MINGW64,
+Build from the UCRT64 shell. bitrex doesn't build from MSYS2's other shells (MSYS, MINGW64,
 CLANG64).
 
 ### Release build
@@ -388,7 +387,7 @@ cmake -B build
 cmake --build build --parallel
 ```
 
-The executable is created at `build/gbemu.exe`.
+The executable is created at `build/bitrex.exe`.
 
 ### Debug build
 
@@ -399,7 +398,7 @@ cmake -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --parallel
 ```
 
-The executable is created at `build/gbemu.exe`.
+The executable is created at `build/bitrex.exe`.
 
 ### Other build types
 
@@ -445,19 +444,19 @@ Every build folder also contains `compile_commands.json`, which editors such as 
 
 ### Run
 
-Run gbemu from the UCRT64 shell, so it can find the Qt and GCC DLLs:
+Run bitrex from the UCRT64 shell, so it can find the Qt and GCC DLLs:
 
 ```sh
-./build/gbemu.exe
+./build/bitrex.exe
 ```
 
 To start a game straight away, pass the ROM's path:
 
 ```sh
-./build/gbemu.exe path/to/game.gbc
+./build/bitrex.exe path/to/game.gbc
 ```
 
-See [Run](README.md#run) in the README for how to use gbemu.
+See [Run](README.md#run) in the README for how to use bitrex.
 
 ### Updating and rebuilding
 
@@ -486,7 +485,7 @@ pacman -Syu
 
 ### Troubleshooting
 
-#### "On Windows, build gbemu with MSVC or from the MSYS2 UCRT64 shell"
+#### "On Windows, build bitrex with MSVC or from the MSYS2 UCRT64 shell"
 
 CMake was run from an MSYS2 shell other than UCRT64, or with a compiler other than MSVC or MSYS2's
 UCRT64 GCC and Clang. Open the **MSYS2 UCRT64** shell from the Start menu, and start the build
@@ -509,7 +508,7 @@ which cmake
 It should print `/ucrt64/bin/cmake`. If it prints `/usr/bin/cmake`, the plain `cmake` package is
 installed: install `mingw-w64-ucrt-x86_64-cmake` and start the build folder over.
 
-#### gbemu doesn't start outside the UCRT64 shell
+#### bitrex doesn't start outside the UCRT64 shell
 
-gbemu built with MSYS2 needs the Qt and GCC DLLs in MSYS2's `ucrt64\bin` folder, which only the
+bitrex built with MSYS2 needs the Qt and GCC DLLs in MSYS2's `ucrt64\bin` folder, which only the
 UCRT64 shell puts on the path. Start it from the UCRT64 shell.

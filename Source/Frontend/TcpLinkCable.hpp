@@ -43,7 +43,7 @@ class LinkListener
         virtual void linkDataReceived() = 0;
 };
 
-// Carries a LinkCable's messages to another gbemu over TCP. One player hosts
+// Carries a LinkCable's messages to another bitrex over TCP. One player hosts
 // and the other joins. Nothing here waits: Qt calls back when data arrives.
 // How a connection goes: one side listens (host), the other connects (join),
 // and both send Hello. From then on it behaves like a cable plugged in at both

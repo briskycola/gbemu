@@ -1,13 +1,13 @@
-# gbemu's entry in the applications menu on Linux. cmake --install fills in
+# bitrex's entry in the applications menu on Linux. cmake --install fills in
 # the @...@ values and installs it.
 [Desktop Entry]
 Type=Application
-Name=gbemu
+Name=bitrex
 GenericName=Game Boy Emulator
 Comment=Play Game Boy and Game Boy Color games
-Exec="@GBEMU_BINDIR@/gbemu" %f
-Icon=@GBEMU_APP_ID@
+Exec="@BITREX_BINDIR@/bitrex" %f
+Icon=@BITREX_APP_ID@
 Terminal=false
 Categories=Game;Emulator;
 Keywords=Game Boy;GBC;emulator;
-StartupWMClass=gbemu
+StartupWMClass=bitrex

@@ -1,0 +1,3 @@
+// bitrex.exe's resources on Windows. CMake fills in the icon's path.
+// Qt also uses IDI_ICON1 as the default icon of bitrex's windows.
+IDI_ICON1 ICON "@BITREX_ICON_ICO@"

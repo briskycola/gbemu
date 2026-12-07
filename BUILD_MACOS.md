@@ -1,6 +1,6 @@
-# Building gbemu on macOS
+# Building bitrex on macOS
 
-This guide covers building gbemu from source on macOS, with Apple's Clang, and CMake and Qt 6 from
+This guide covers building bitrex from source on macOS, with Apple's Clang, and CMake and Qt 6 from
 the [Homebrew](https://brew.sh) package manager. It works the same on Apple silicon and Intel Macs.
 
 - [Requirements](#requirements)
@@ -52,7 +52,7 @@ brew install cmake qtbase qtmultimedia
 ```
 
 Homebrew splits Qt 6 into one package per module. `qtbase` provides Qt Core, Qt Gui, Qt Widgets and
-Qt Network, and `qtmultimedia` provides Qt Multimedia, which plays gbemu's audio. Homebrew's `qt`
+Qt Network, and `qtmultimedia` provides Qt Multimedia, which plays bitrex's audio. Homebrew's `qt`
 package installs every Qt module and works too, but it is much larger.
 
 ## 2. Get the source code
@@ -60,15 +60,15 @@ package installs every Qt module and works too, but it is much larger.
 Clone the repository and enter it:
 
 ```sh
-git clone https://github.com/briskycola/gbemu.git
-cd gbemu
+git clone https://github.com/briskycola/gbemu.git bitrex
+cd bitrex
 ```
 
 The commands in the rest of this guide run from this folder, the repository root.
 
 ## 3. Build
 
-gbemu builds in Release, which is optimized for playing games, or Debug, which is for debugging the
+bitrex builds in Release, which is optimized for playing games, or Debug, which is for debugging the
 emulator. Release is the default.
 
 Every command in this guide configures and builds the `build` folder, with the options for that
@@ -91,7 +91,7 @@ cmake -B build
 cmake --build build --parallel
 ```
 
-The app is created at `build/gbemu.app`. Release builds are compiled with `-O2`.
+The app is created at `build/bitrex.app`. Release builds are compiled with `-O2`.
 
 ### Debug build
 
@@ -102,7 +102,7 @@ cmake -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --parallel
 ```
 
-The app is created at `build/gbemu.app`. Debug builds are compiled with `-g -Og`, which keeps them
+The app is created at `build/bitrex.app`. Debug builds are compiled with `-g -Og`, which keeps them
 debuggable while still fast enough to play.
 
 ### Other build types
@@ -125,20 +125,20 @@ cmake --build build --parallel
 Open the app from the repository root:
 
 ```sh
-open build/gbemu.app
+open build/bitrex.app
 ```
 
-You can also double-click `gbemu.app` in the `build` folder in Finder. While it runs, gbemu has an
+You can also double-click `bitrex.app` in the `build` folder in Finder. While it runs, bitrex has an
 icon in the Dock; right-click it and choose **Options > Keep in Dock** to start it from there.
 
 To start a game straight away, run the program inside the app with the ROM's path:
 
 ```sh
-./build/gbemu.app/Contents/MacOS/gbemu path/to/game.gbc
+./build/bitrex.app/Contents/MacOS/bitrex path/to/game.gbc
 ```
 
-Like on Linux, gbemu then starts a copy of itself and returns at once, so Terminal gets its prompt
-back, and closing Terminal doesn't close gbemu.
+Like on Linux, bitrex then starts a copy of itself and returns at once, so Terminal gets its prompt
+back, and closing Terminal doesn't close bitrex.
 
 The app uses the Qt that Homebrew installed, so it runs on the Mac that built it as long as
 Homebrew's Qt stays installed. You can move it to the Applications folder. See
@@ -147,11 +147,11 @@ settings.
 
 ## Differences on macOS
 
-gbemu follows the Mac's conventions, so a few things are in different places than the README
+bitrex follows the Mac's conventions, so a few things are in different places than the README
 describes:
 
-- **Settings** is in the **gbemu** menu, as **Settings…** (or **Preferences…** on older macOS), and
-  opens with Cmd+,. **Quit gbemu** (Cmd+Q) is in the same menu, in place of **File > Exit**.
+- **Settings** is in the **bitrex** menu, as **Settings…** (or **Preferences…** on older macOS), and
+  opens with Cmd+,. **Quit bitrex** (Cmd+Q) is in the same menu, in place of **File > Exit**.
 - Shortcuts written with Ctrl in the README use Cmd: **Pause** is Cmd+P, **Reset** is Cmd+R, and
   **Go To** in the debugger is Cmd+G.
 - **Full Screen** is Ctrl+Cmd+F instead of F11. The green button in the window's title bar also
@@ -161,7 +161,7 @@ describes:
   function keys** in **System Settings > Keyboard > Keyboard Shortcuts > Function Keys**.
 - The Mac's **delete** key is the Game Boy's Select by default (Backspace in the README), and
   **return** is Start (Enter).
-- Settings are saved in `~/Library/Preferences/gbemu/settings.json`.
+- Settings are saved in `~/Library/Preferences/bitrex/settings.json`.
 
 ## Build options
 
@@ -186,12 +186,12 @@ CMake can make an Xcode project, if the full Xcode app is installed:
 
 ```sh
 cmake -B build-xcode -G Xcode
-open build-xcode/gbemu.xcodeproj
+open build-xcode/bitrex.xcodeproj
 ```
 
-Choose the `gbemu` scheme to build and run it from Xcode. From the command line, an Xcode build
+Choose the `bitrex` scheme to build and run it from Xcode. From the command line, an Xcode build
 folder builds Debug by default; add `--config Release` to `cmake --build` for Release. The app is
-then created at `build-xcode/Release/gbemu.app`.
+then created at `build-xcode/Release/bitrex.app`.
 
 ### Editor support
 
@@ -205,7 +205,7 @@ ln -s build/compile_commands.json .
 ```
 
 Qt Creator and CLion can also open `CMakeLists.txt` directly as a project, and configure and build
-gbemu themselves.
+bitrex themselves.
 
 ## Updating and rebuilding
 
@@ -265,13 +265,13 @@ CMake to Homebrew and start the build folder over:
 cmake -B build --fresh -DCMAKE_PREFIX_PATH="$(brew --prefix)"
 ```
 
-### macOS asks whether gbemu may accept incoming network connections
+### macOS asks whether bitrex may accept incoming network connections
 
-The **Link** menu's link cable plays over the network, so the macOS firewall asks when gbemu hosts a
-game. Click **Allow** to let another player connect. A new build is a different app to the
+The **Link** menu's link cable plays over the network, so the macOS firewall asks when bitrex hosts
+a game. Click **Allow** to let another player connect. A new build is a different app to the
 firewall, so it may ask again after rebuilding.
 
 ### There is no sound
 
-Check that gbemu isn't muted and uses the right output device, on the **Audio** page of
+Check that bitrex isn't muted and uses the right output device, on the **Audio** page of
 **Settings…**, and that the Mac's volume is up.

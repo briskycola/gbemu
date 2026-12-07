@@ -10,7 +10,7 @@ include_guard(GLOBAL)
 # Sets <out_toolchain> to the toolchain file of Visual Studio's vcpkg.
 # VCPKG_ROOT is set in Visual Studio and its Developer shells; elsewhere,
 # vswhere finds the newest Visual Studio and its bundled vcpkg.
-function(gbemu_find_visual_studio_vcpkg out_toolchain)
+function(bitrex_find_visual_studio_vcpkg out_toolchain)
     set(vcpkg_root "$ENV{VCPKG_ROOT}")
     if(NOT vcpkg_root)
         set(program_files_x86 "ProgramFiles(x86)")
@@ -36,7 +36,7 @@ endfunction()
 # Keeps everything vcpkg downloads, builds and caches in <vcpkg_folder>
 # instead of in the user's profile. vcpkg refuses a registries cache folder
 # that doesn't exist, so the folders are made first.
-function(gbemu_vcpkg_use_project_folder vcpkg_folder)
+function(bitrex_vcpkg_use_project_folder vcpkg_folder)
     foreach(folder downloads archives registries)
         file(MAKE_DIRECTORY "${vcpkg_folder}/${folder}")
     endforeach()
@@ -53,28 +53,28 @@ endfunction()
 # instead of downloading its own. They go first on the PATH that vcpkg install
 # sees, so it also works outside a Developer shell. CMake is the one running
 # now; Ninja comes with Visual Studio's CMake, next to <vcpkg_root>.
-function(gbemu_vcpkg_use_installed_tools vcpkg_root)
+function(bitrex_vcpkg_use_installed_tools vcpkg_root)
     set(visual_studio_cmake "${vcpkg_root}/../../Common7/IDE/CommonExtensions/Microsoft/CMake")
-    find_program(GBEMU_NINJA ninja HINTS "${visual_studio_cmake}/Ninja")
-    find_program(GBEMU_GIT git)
-    find_program(GBEMU_PWSH pwsh HINTS "$ENV{ProgramFiles}/PowerShell/7")
+    find_program(BITREX_NINJA ninja HINTS "${visual_studio_cmake}/Ninja")
+    find_program(BITREX_GIT git)
+    find_program(BITREX_PWSH pwsh HINTS "$ENV{ProgramFiles}/PowerShell/7")
 
-    if(NOT GBEMU_PWSH)
+    if(NOT BITREX_PWSH)
         message(FATAL_ERROR "vcpkg needs PowerShell 7 (pwsh), which isn't installed. Install it with "
             "\"winget install --id Microsoft.PowerShell --source winget --installer-type wix\" "
             "and open a new terminal. See BUILD_WINDOWS.md.")
     endif()
-    if(NOT GBEMU_GIT)
+    if(NOT BITREX_GIT)
         message(FATAL_ERROR "vcpkg needs Git, which isn't installed. Install it with "
             "\"winget install --id Git.Git --source winget\" and open a new terminal. See BUILD_WINDOWS.md.")
     endif()
-    if(NOT GBEMU_NINJA)
+    if(NOT BITREX_NINJA)
         message(FATAL_ERROR "vcpkg needs Ninja, which comes with Visual Studio's C++ CMake tools. "
             "See BUILD_WINDOWS.md.")
     endif()
 
     set(tool_folders)
-    foreach(tool "${CMAKE_COMMAND}" "${GBEMU_NINJA}" "${GBEMU_GIT}" "${GBEMU_PWSH}")
+    foreach(tool "${CMAKE_COMMAND}" "${BITREX_NINJA}" "${BITREX_GIT}" "${BITREX_PWSH}")
         get_filename_component(folder "${tool}" DIRECTORY)
         file(TO_NATIVE_PATH "${folder}" folder)
         list(APPEND tool_folders "${folder}")
@@ -95,7 +95,7 @@ endfunction()
 # - -DCMAKE_BUILD_TYPE=Debug: the folder builds only Debug. vcpkg can't build
 #   a Qt only for Debug, so it builds both (x64-windows).
 # The host triplet matches, so vcpkg builds Qt's tools with the same Qt.
-function(gbemu_vcpkg_choose_triplet out_triplet)
+function(bitrex_vcpkg_choose_triplet out_triplet)
     set(build_type "${CMAKE_BUILD_TYPE}")
     if(CMAKE_GENERATOR MATCHES "^Visual Studio|Multi-Config$")
         if(build_type)
@@ -125,7 +125,7 @@ endfunction()
 # vcpkg install makes its installed folder hold only what this configure asks
 # for, so each triplet gets its own folder in <vcpkg_folder>. Otherwise
 # configuring a Release-only build folder would uninstall the Qt the others use.
-function(gbemu_vcpkg_use_installed_folder vcpkg_folder triplet)
+function(bitrex_vcpkg_use_installed_folder vcpkg_folder triplet)
     if(triplet)
         set(VCPKG_INSTALLED_DIR "${vcpkg_folder}/installed-${triplet}" CACHE PATH "")
     else()
@@ -135,19 +135,19 @@ endfunction()
 
 
 if(CMAKE_HOST_WIN32 AND NOT DEFINED ENV{MSYSTEM} AND NOT CMAKE_TOOLCHAIN_FILE)
-    gbemu_find_visual_studio_vcpkg(CMAKE_TOOLCHAIN_FILE)
+    bitrex_find_visual_studio_vcpkg(CMAKE_TOOLCHAIN_FILE)
 endif()
 if(NOT CMAKE_TOOLCHAIN_FILE MATCHES "vcpkg\\.cmake$")
     return()
 endif()
 
-get_filename_component(GBEMU_VCPKG_ROOT "${CMAKE_TOOLCHAIN_FILE}/../../.." ABSOLUTE)
-set(GBEMU_VCPKG_FOLDER "${CMAKE_CURRENT_SOURCE_DIR}/.vcpkg")
-set(GBEMU_VCPKG_TRIPLET "")
+get_filename_component(BITREX_VCPKG_ROOT "${CMAKE_TOOLCHAIN_FILE}/../../.." ABSOLUTE)
+set(BITREX_VCPKG_FOLDER "${CMAKE_CURRENT_SOURCE_DIR}/.vcpkg")
+set(BITREX_VCPKG_TRIPLET "")
 
-gbemu_vcpkg_use_project_folder("${GBEMU_VCPKG_FOLDER}")
-gbemu_vcpkg_use_installed_tools("${GBEMU_VCPKG_ROOT}")
+bitrex_vcpkg_use_project_folder("${BITREX_VCPKG_FOLDER}")
+bitrex_vcpkg_use_installed_tools("${BITREX_VCPKG_ROOT}")
 if(CMAKE_HOST_WIN32)
-    gbemu_vcpkg_choose_triplet(GBEMU_VCPKG_TRIPLET)
+    bitrex_vcpkg_choose_triplet(BITREX_VCPKG_TRIPLET)
 endif()
-gbemu_vcpkg_use_installed_folder("${GBEMU_VCPKG_FOLDER}" "${GBEMU_VCPKG_TRIPLET}")
+bitrex_vcpkg_use_installed_folder("${BITREX_VCPKG_FOLDER}" "${BITREX_VCPKG_TRIPLET}")

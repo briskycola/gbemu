@@ -1,6 +1,6 @@
-# Game Boy Emulator
+# bitrex
 
-This is a Game Boy and Game Boy Color emulator written in C++17 with a Qt 6 desktop frontend.
+bitrex is a Game Boy and Game Boy Color emulator written in C++17 with a Qt 6 desktop frontend.
 The project includes CPU, memory, cartridge, timer, graphics, input, audio,
 and Super Game Boy components.
 
@@ -38,7 +38,7 @@ Emulation coverage is still evolving, so compatibility varies by game.
 
 ## Build
 
-gbemu uses CMake and Qt 6. Follow the instructions for your system:
+bitrex uses CMake and Qt 6. Follow the instructions for your system:
 
 - [Building on Linux](BUILD_LINUX.md)
 - [Building on Windows](BUILD_WINDOWS.md), with MSVC (Visual Studio 2026) or MSYS2 UCRT64
@@ -53,28 +53,28 @@ Start the executable your build made. Its location depends on your system and bu
 described in the build instructions. For a Release build on Linux:
 
 ```sh
-./build/gbemu
+./build/bitrex
 ```
 
 On Windows with MSYS2 UCRT64, from the UCRT64 shell:
 
 ```sh
-./build/gbemu.exe
+./build/bitrex.exe
 ```
 
 On Windows with MSVC:
 
 ```powershell
-.\build\Release\gbemu.exe
+.\build\Release\bitrex.exe
 ```
 
 On macOS, the build makes an app:
 
 ```sh
-open build/gbemu.app
+open build/bitrex.app
 ```
 
-On macOS, Settings is in the **gbemu** menu and shortcuts use Cmd in place of Ctrl. See
+On macOS, Settings is in the **bitrex** menu and shortcuts use Cmd in place of Ctrl. See
 [Differences on macOS](BUILD_MACOS.md#differences-on-macos).
 
 Use **File > Open ROM...** to browse for a `.gb`, `.gbc`, or `.sgb` file. Double-click
@@ -87,11 +87,11 @@ sizes show over the picture for 3 seconds.
 
 ### BIOS (boot ROMs)
 
-gbemu does not include any BIOS. Every game starts by running a real boot ROM, which you
+bitrex does not include any BIOS. Every game starts by running a real boot ROM, which you
 supply yourself: a 256-byte Game Boy (DMG) BIOS and, for Game Boy Color games, a 2304-byte
 Game Boy Color BIOS. Open **Settings > Settings...** and, on the
 **BIOS** page, use **Browse** to choose the **GB BIOS file** and **GBC BIOS file**. If a game needs
-a BIOS that hasn't been chosen, gbemu offers to open Settings when the game is opened.
+a BIOS that hasn't been chosen, bitrex offers to open Settings when the game is opened.
 
 The **Emulation** page picks the hardware. **Automatic** runs Game Boy Color games as a Game Boy
 Color, Super Game Boy games on a Super Game Boy, and everything else as a Game Boy. **Game Boy (DMG)
@@ -113,18 +113,18 @@ uses), the volume, and mute. If the chosen device is unplugged, the system defau
 is plugged back in.
 
 Settings are saved as JSON in `settings.json` in your user configuration folder
-(`%LOCALAPPDATA%\gbemu` on Windows, `~/.config/gbemu` on Linux, `~/Library/Preferences/gbemu` on
+(`%LOCALAPPDATA%\bitrex` on Windows, `~/.config/bitrex` on Linux, `~/Library/Preferences/bitrex` on
 macOS).
 
 A ROM can also be passed on the command line:
 
 ```sh
-./build/gbemu path/to/game.gbc
+./build/bitrex path/to/game.gbc
 ```
 
-gbemu starts a copy of itself that runs on its own and returns right away, so the shell gets its
-prompt back. The copy doesn't depend on the terminal: closing the terminal doesn't close gbemu,
-and gbemu prints nothing to it.
+bitrex starts a copy of itself that runs on its own and returns right away, so the shell gets its
+prompt back. The copy doesn't depend on the terminal: closing the terminal doesn't close bitrex,
+and bitrex prints nothing to it.
 
 **View > Serial** opens a window with the bytes the game sends through the serial port (the link
 cable). Test ROMs, such as Blargg's, print their results there.
@@ -189,9 +189,10 @@ When the cartridge has battery-backed RAM, the emulator stores it in a
 - `CMakeLists.txt` — build configuration
 - `cmake/` — CMake helpers: `VcpkgSetup.cmake` gets Qt from Visual Studio's vcpkg for MSVC builds,
   `DeployQt.cmake` copies Qt's plugins next to the MSVC executable, `Info.plist.in` describes the
-  macOS app, `gbemu.rc.in` gives the Windows executable its icon, and `gbemu.desktop.in` is the
+  macOS app, `bitrex.rc.in` gives the Windows executable its icon, and `bitrex.desktop.in` is the
   Linux applications menu entry
-- `icons/` — gbemu's icon: `gbemu.svg`, and the PNGs, Windows `.ico` and macOS `.icns` made from it
+- `icons/` — bitrex's icon: `bitrex.svg`, and the PNGs, Windows `.ico` and macOS `.icns` made from
+  it
 - `CMakePresets.json` and `vcpkg.json` — the MSVC build and the Qt it gets from vcpkg
 
 ## Contributing
