@@ -272,8 +272,8 @@ To start a game straight away, pass the ROM's path:
 .\build\Release\bitrex.exe path\to\game.gbc
 ```
 
-bitrex runs from its build folder and doesn't need to be installed. See [Run](README.md#run) in the
-README for how to open games, set up the BIOS files, and change the settings.
+bitrex runs from its build folder and doesn't need to be installed. See [Usage](README.md#usage) in
+the README for how to open games, set up the BIOS files, and change the settings.
 
 ### Updating and rebuilding
 
@@ -456,7 +456,7 @@ To start a game straight away, pass the ROM's path:
 ./build/bitrex.exe path/to/game.gbc
 ```
 
-See [Run](README.md#run) in the README for how to use bitrex.
+See [Usage](README.md#usage) in the README for how to use bitrex.
 
 ### Updating and rebuilding
 
