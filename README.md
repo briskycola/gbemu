@@ -188,8 +188,10 @@ When the cartridge has battery-backed RAM, the emulator stores it in a
 - `BUILD_LINUX.md`, `BUILD_WINDOWS.md` and `BUILD_MACOS.md` — build instructions
 - `CMakeLists.txt` — build configuration
 - `cmake/` — CMake helpers: `VcpkgSetup.cmake` gets Qt from Visual Studio's vcpkg for MSVC builds,
-  `DeployQt.cmake` copies Qt's plugins next to the MSVC executable, and `Info.plist.in` describes
-  the macOS app
+  `DeployQt.cmake` copies Qt's plugins next to the MSVC executable, `Info.plist.in` describes the
+  macOS app, `gbemu.rc.in` gives the Windows executable its icon, and `gbemu.desktop.in` is the
+  Linux applications menu entry
+- `icons/` — gbemu's icon: `gbemu.svg`, and the PNGs, Windows `.ico` and macOS `.icns` made from it
 - `CMakePresets.json` and `vcpkg.json` — the MSVC build and the Qt it gets from vcpkg
 
 ## Contributing
