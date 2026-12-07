@@ -1,140 +1,175 @@
-# bitrex
+<a id="readme-top"></a>
 
-bitrex is a Game Boy and Game Boy Color emulator written in C++17 with a Qt 6 desktop frontend.
-The project includes CPU, memory, cartridge, timer, graphics, input, audio,
-and Super Game Boy components.
+<!-- PROJECT SHIELDS -->
+[![Contributors][contributors-shield]][contributors-url]
+[![Forks][forks-shield]][forks-url]
+[![Stargazers][stars-shield]][stars-url]
+[![Issues][issues-shield]][issues-url]
+[![License][license-shield]][license-url]
 
-## Features
+<!-- PROJECT LOGO -->
+<br />
+<div align="center">
+  <a href="https://github.com/briskycola/gbemu">
+    <img src="images/bitrex_banner.png" alt="bitrex — Game Boy and Game Boy Color emulator" width="520">
+  </a>
 
-- Game Boy and Game Boy Color cartridge support
-- Cartridge controllers: ROM-only, MBC1, MBC2, MBC3, and MBC5
-- Qt-rendered display and keyboard controls
-- Qt menu bar with a native file dialog for opening and closing ROMs
-- Stereo audio output through Qt Multimedia
-- Battery-backed cartridge RAM saved beside the ROM
-- Settings window (saved as JSON) for your own Game Boy and Game Boy Color BIOS files (not included)
-- Hardware setting to run every game on the original Game Boy (DMG)
-- Video settings: window size, scaling, Game Boy colors, Super Game Boy border, and full screen
-- Audio settings: output device, volume, and mute
-- Remappable keyboard controls
-- Pause, reset, and fast-forward
-- A debugger with breakpoints, stepping, and views of the code, registers, memory, and stack
+  <p align="center">
+    A Game Boy and Game Boy Color emulator written in C++17, with a Qt 6 desktop frontend and a
+    built-in debugger.
+    <br />
+    <a href="#usage"><strong>Explore the docs »</strong></a>
+    <br />
+    <br />
+    <a href="#screenshots">Screenshots</a>
+    &middot;
+    <a href="https://github.com/briskycola/gbemu/issues/new?labels=bug">Report Bug</a>
+    &middot;
+    <a href="https://github.com/briskycola/gbemu/issues/new?labels=enhancement">Request Feature</a>
+  </p>
+</div>
+
+<!-- TABLE OF CONTENTS -->
+## Table of Contents
+
+1. [About The Project](#about-the-project)
+   - [Features](#features)
+   - [Screenshots](#screenshots)
+   - [Built With](#built-with)
+2. [Getting Started](#getting-started)
+   - [Prerequisites](#prerequisites)
+   - [Building](#building)
+   - [Running](#running)
+3. [Usage](#usage)
+   - [Opening games](#opening-games)
+   - [BIOS (boot ROMs)](#bios-boot-roms)
+   - [Settings](#settings)
+   - [Keyboard controls](#keyboard-controls)
+   - [Debugger](#debugger)
+4. [Project Structure](#project-structure)
+5. [Contributing](#contributing)
+6. [License](#license)
+7. [Acknowledgments](#acknowledgments)
+
+<!-- ABOUT THE PROJECT -->
+## About The Project
+
+bitrex is a Game Boy and Game Boy Color emulator written in C++17, with a Qt 6 desktop frontend
+for Linux, macOS and Windows. It emulates the CPU, memory, cartridges, timer, graphics, input,
+audio and the Super Game Boy, and comes with a debugger for looking inside the games it runs.
 
 Emulation coverage is still evolving, so compatibility varies by game.
 
-## Screenshots
+### Features
 
-| Pokémon Crystal | Pokémon Crystal |
+- **Game Boy and Game Boy Color** games, plus Super Game Boy borders
+- **Cartridge controllers:** ROM-only, MBC1, MBC2, MBC3 and MBC5
+- **Battery saves:** cartridge RAM is saved next to the ROM
+- **Stereo audio** through Qt Multimedia, with a choice of output device
+- **Video settings:** window size, scaling, Game Boy color palettes, and full screen
+- **Hardware setting** to run every game on the original Game Boy (DMG)
+- **Remappable keyboard controls**
+- **Pause, reset and fast-forward**
+- **Link cable** play with another bitrex over the network
+- **Debugger** with breakpoints, watchpoints, conditions, symbols, stepping, and views of the code,
+  registers, memory and stack
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+### Screenshots
+
+<table>
+  <tr>
+    <th colspan="2">Pokémon Crystal</th>
+    <th colspan="2">The Legend of Zelda: Oracle of Seasons</th>
+  </tr>
+  <tr>
+    <td><img src="images/pokemon_crystal_1.png" alt="Pokémon Crystal title screen" width="200"></td>
+    <td><img src="images/pokemon_crystal_2.png" alt="Pokémon Crystal gameplay" width="200"></td>
+    <td><img src="images/oracle_of_seasons_1.png" alt="Oracle of Seasons title screen" width="200"></td>
+    <td><img src="images/oracle_of_seasons_2.png" alt="Oracle of Seasons gameplay" width="200"></td>
+  </tr>
+  <tr>
+    <th colspan="2">Super Mario Land 2: 6 Golden Coins</th>
+    <th colspan="2">Wario Land 3</th>
+  </tr>
+  <tr>
+    <td><img src="images/super_mario_land_1.png" alt="Super Mario Land 2 title screen" width="200"></td>
+    <td><img src="images/super_mario_land_2.png" alt="Super Mario Land 2 gameplay" width="200"></td>
+    <td><img src="images/wario_land_3_1.png" alt="Wario Land 3 title screen" width="200"></td>
+    <td><img src="images/wario_land_3_2.png" alt="Wario Land 3 gameplay" width="200"></td>
+  </tr>
+  <tr>
+    <th colspan="2">Mario Tennis</th>
+    <th colspan="2">Metal Gear Solid</th>
+  </tr>
+  <tr>
+    <td><img src="images/mario_tennis_1.png" alt="Mario Tennis title screen" width="200"></td>
+    <td><img src="images/mario_tennis_2.png" alt="Mario Tennis gameplay" width="200"></td>
+    <td><img src="images/metal_gear_solid_1.png" alt="Metal Gear Solid title screen" width="200"></td>
+    <td><img src="images/metal_gear_solid_2.png" alt="Metal Gear Solid gameplay" width="200"></td>
+  </tr>
+  <tr>
+    <th colspan="2">Rayman</th>
+    <th colspan="2">Tomb Raider</th>
+  </tr>
+  <tr>
+    <td><img src="images/rayman_1.png" alt="Rayman title screen" width="200"></td>
+    <td><img src="images/rayman_2.png" alt="Rayman gameplay" width="200"></td>
+    <td><img src="images/tomb_raider_1.png" alt="Tomb Raider title screen" width="200"></td>
+    <td><img src="images/tomb_raider_2.png" alt="Tomb Raider gameplay" width="200"></td>
+  </tr>
+</table>
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+### Built With
+
+* [![C++][CPP-badge]][CPP-url]
+* [![Qt][Qt-badge]][Qt-url]
+* [![CMake][CMake-badge]][CMake-url]
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- GETTING STARTED -->
+## Getting Started
+
+### Prerequisites
+
+- A C++17 compiler: GCC, Clang, Apple Clang or MSVC
+- CMake 3.22 or newer
+- Qt 6.2 or newer, with the Qt Widgets and Qt Multimedia modules
+
+### Building
+
+The build guide for each system covers what to install, and how to make a Release build (optimized,
+for playing games) or a Debug build (for debugging the emulator):
+
+| System | Guide |
 | --- | --- |
-| ![Pokémon Crystal gameplay](images/pokemon_crystal_1.png) | ![Pokémon Crystal gameplay](images/pokemon_crystal_2.png) |
+| ![Linux][Linux-badge] | [Building on Linux](BUILD_LINUX.md), with your distribution's packages |
+| ![macOS][macOS-badge] | [Building on macOS](BUILD_MACOS.md), with Homebrew |
+| ![Windows][Windows-badge] | [Building on Windows](BUILD_WINDOWS.md), with Visual Studio 2026 or MSYS2 UCRT64 |
 
-| The Legend of Zelda: Oracle of Seasons | The Legend of Zelda: Oracle of Seasons |
-| --- | --- |
-| ![The Legend of Zelda: Oracle of Seasons gameplay](images/oracle_of_seasons_1.png) | ![The Legend of Zelda: Oracle of Seasons gameplay](images/oracle_of_seasons_2.png) |
-
-| Super Mario Land 2: 6 Golden Coins | Super Mario Land 2: 6 Golden Coins |
-| --- | --- |
-| ![Super Mario Land 2: 6 Golden Coins gameplay](images/super_mario_land_1.png) | ![Super Mario Land 2: 6 Golden Coins gameplay](images/super_mario_land_2.png) |
-
-| Wario Land 3 | Wario Land 3 |
-| --- | --- |
-| ![Wario Land 3 gameplay](images/wario_land_3_1.png) | ![Wario Land 3 gameplay](images/wario_land_3_2.png) |
-
-| Mario Tennis | Mario Tennis |
-| --- | --- |
-| ![Mario Tennis gameplay](images/mario_tennis_1.png) | ![Mario Tennis gameplay](images/mario_tennis_2.png) |
-
-| Metal Gear Solid | Metal Gear Solid |
-| --- | --- |
-| ![Metal Gear Solid gameplay](images/metal_gear_solid_1.png) | ![Metal Gear Solid gameplay](images/metal_gear_solid_2.png) |
-
-| Rayman | Rayman |
-| --- | --- |
-| ![Rayman gameplay](images/rayman_1.png) | ![Rayman gameplay](images/rayman_2.png) |
-
-| Tomb Raider | Tomb Raider |
-| --- | --- |
-| ![Tomb Raider gameplay](images/tomb_raider_1.png) | ![Tomb Raider gameplay](images/tomb_raider_2.png) |
-
-## Build
-
-bitrex uses CMake and Qt 6. Follow the instructions for your system:
-
-- [Building on Linux](BUILD_LINUX.md)
-- [Building on Windows](BUILD_WINDOWS.md), with MSVC (Visual Studio 2026) or MSYS2 UCRT64
-- [Building on macOS](BUILD_MACOS.md), with Homebrew
-
-Each covers what to install, and how to make a Release build (optimized, for playing games) or a
-Debug build (for debugging the emulator).
-
-## Run
-
-Start the executable your build made. Its location depends on your system and build type, as
-described in the build instructions. For a Release build on Linux:
+Once the dependencies are installed, a Release build is the same everywhere:
 
 ```sh
-./build/bitrex
+git clone https://github.com/briskycola/gbemu.git bitrex
+cd bitrex
+cmake -B build
+cmake --build build --parallel
 ```
 
-On Windows with MSYS2 UCRT64, from the UCRT64 shell:
+### Running
 
-```sh
-./build/bitrex.exe
-```
+Start the program the build made. Where it is depends on your system:
 
-On Windows with MSVC:
-
-```powershell
-.\build\Release\bitrex.exe
-```
-
-On macOS, the build makes an app:
-
-```sh
-open build/bitrex.app
-```
-
-On macOS, Settings is in the **bitrex** menu and shortcuts use Cmd in place of Ctrl. See
-[Differences on macOS](BUILD_MACOS.md#differences-on-macos).
-
-Use **File > Open ROM...** to browse for a `.gb`, `.gbc`, or `.sgb` file. Double-click
-a folder to enter it, or type a path into the bar at the top of the browser and press Enter.
-Double-click a ROM or select it and click **Open** to start it. The game pauses while
-the browser is open. **File > Close ROM** saves battery-backed RAM and stops the game.
-
-When a game starts, its title, the console it runs on, its cartridge type, and its ROM and RAM
-sizes show over the picture for 3 seconds.
-
-### BIOS (boot ROMs)
-
-bitrex does not include any BIOS. Every game starts by running a real boot ROM, which you
-supply yourself: a 256-byte Game Boy (DMG) BIOS and, for Game Boy Color games, a 2304-byte
-Game Boy Color BIOS. Open **Settings > Settings...** and, on the
-**BIOS** page, use **Browse** to choose the **GB BIOS file** and **GBC BIOS file**. If a game needs
-a BIOS that hasn't been chosen, bitrex offers to open Settings when the game is opened.
-
-The **Emulation** page picks the hardware. **Automatic** runs Game Boy Color games as a Game Boy
-Color, Super Game Boy games on a Super Game Boy, and everything else as a Game Boy. **Game Boy (DMG)
-for every game** runs every game on the original Game Boy, which some test ROMs (such as the OAM
-corruption tests) need. The page also sets the fast-forward speed (2× to 8×) and whether the game
-pauses while another window is active.
-
-The **Emulation** menu pauses the game (**Pause**, Ctrl+P) and restarts it as if the console were
-switched off and on (**Reset**, Ctrl+R).
-
-The **Video** page sets the window size (1× to 8× the Game Boy's screen), how the picture is
-scaled (fit the window, whole multiples only, or stretched), the colors original Game Boy games
-are shown in (gray, green, or Game Boy Pocket), and whether the Super Game Boy border is shown.
-Video settings take effect straight away. **View > Full Screen** (F11) shows only the picture;
-Escape leaves it.
-
-The **Audio** page picks the output device (**System default** follows the device your system
-uses), the volume, and mute. If the chosen device is unplugged, the system default plays until it
-is plugged back in.
-
-Settings are saved as JSON in `settings.json` in your user configuration folder
-(`%LOCALAPPDATA%\bitrex` on Windows, `~/.config/bitrex` on Linux, `~/Library/Preferences/bitrex` on
-macOS).
+| System | Command |
+| --- | --- |
+| Linux | `./build/bitrex` |
+| macOS | `open build/bitrex.app` |
+| Windows (MSYS2 UCRT64 shell) | `./build/bitrex.exe` |
+| Windows (MSVC) | `.\build\Release\bitrex.exe` |
 
 A ROM can also be passed on the command line:
 
@@ -146,8 +181,82 @@ bitrex starts a copy of itself that runs on its own and returns right away, so t
 prompt back. The copy doesn't depend on the terminal: closing the terminal doesn't close bitrex,
 and bitrex prints nothing to it.
 
+On Linux, `cmake --install` also adds bitrex to your applications menu. See
+[Install](BUILD_LINUX.md#5-install) in the Linux guide.
+
+> [!NOTE]
+> On macOS, Settings is in the **bitrex** menu and shortcuts use Cmd in place of Ctrl. See
+> [Differences on macOS](BUILD_MACOS.md#differences-on-macos).
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- USAGE -->
+## Usage
+
+### Opening games
+
+Use **File > Open ROM...** to browse for a `.gb`, `.gbc`, or `.sgb` file. Double-click a folder to
+enter it, or type a path into the bar at the top of the browser and press Enter. Double-click a
+ROM or select it and click **Open** to start it. The game pauses while the browser is open.
+**File > Close ROM** saves battery-backed RAM and stops the game.
+
+When a game starts, its title, the console it runs on, its cartridge type, and its ROM and RAM
+sizes show over the picture for 3 seconds.
+
+The **Emulation** menu pauses the game (**Pause**, Ctrl+P) and restarts it as if the console were
+switched off and on (**Reset**, Ctrl+R). **View > Full Screen** (F11) shows only the picture;
+Escape leaves it.
+
+When the cartridge has battery-backed RAM, bitrex stores it in a `.battery` file next to the ROM.
+For example, `game.gb` uses `game.gb.battery`.
+
 **View > Serial** opens a window with the bytes the game sends through the serial port (the link
 cable). Test ROMs, such as Blargg's, print their results there.
+
+### BIOS (boot ROMs)
+
+> [!IMPORTANT]
+> bitrex does not include any BIOS. Every game starts by running a real boot ROM, which you supply
+> yourself.
+
+You need a 256-byte Game Boy (DMG) BIOS and, for Game Boy Color games, a 2304-byte Game Boy Color
+BIOS. Open **Settings > Settings...** and, on the **BIOS** page, use **Browse** to choose the
+**GB BIOS file** and **GBC BIOS file**. If a game needs a BIOS that hasn't been chosen, bitrex
+offers to open Settings when the game is opened.
+
+### Settings
+
+**Settings > Settings...** has these pages:
+
+| Page | What it sets |
+| --- | --- |
+| **Emulation** | The hardware: **Automatic** runs Game Boy Color games as a Game Boy Color, Super Game Boy games on a Super Game Boy, and everything else as a Game Boy. **Game Boy (DMG) for every game** runs every game on the original Game Boy, which some test ROMs (such as the OAM corruption tests) need. Also the fast-forward speed (2× to 8×), and whether the game pauses while another window is active. |
+| **BIOS** | The Game Boy and Game Boy Color boot ROMs. |
+| **Video** | The window size (1× to 8× the Game Boy's screen), how the picture is scaled (fit the window, whole multiples only, or stretched), the colors original Game Boy games are shown in (gray, green, or Game Boy Pocket), and whether the Super Game Boy border is shown. Video settings take effect straight away. |
+| **Audio** | The output device (**System default** follows the device your system uses), the volume, and mute. If the chosen device is unplugged, the system default plays until it is plugged back in. |
+| **Input** | The keyboard controls. |
+
+Settings are saved as JSON in `settings.json` in your user configuration folder:
+
+| System | Folder |
+| --- | --- |
+| Linux | `~/.config/bitrex` |
+| macOS | `~/Library/Preferences/bitrex` |
+| Windows | `%LOCALAPPDATA%\bitrex` |
+
+### Keyboard controls
+
+The default keys are below. To change them, open the **Input** page in Settings, click a button,
+and press the new key (Escape cancels). **Restore Defaults** puts these back.
+
+| Game Boy button | Keyboard |
+| --- | --- |
+| D-pad | W, A, S, D |
+| A | P |
+| B | O |
+| Select | Backspace |
+| Start | Enter |
+| Fast-forward (hold) | Space |
 
 ### Debugger
 
@@ -184,39 +293,101 @@ in the disassembly, and **Go To** and the breakpoint dialog take them in place o
 | F2 | Toggle a breakpoint at the cursor |
 | Ctrl+G | Go to an address or label |
 
-### Keyboard controls
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-The default keys are below. To change them, open the **Input** page in Settings, click a button,
-and press the new key (Escape cancels). **Restore Defaults** puts these back.
+<!-- PROJECT STRUCTURE -->
+## Project Structure
 
-| Game Boy button | Keyboard |
-| --- | --- |
-| D-pad | W, A, S, D |
-| A | P |
-| B | O |
-| Select | Backspace |
-| Start | Enter |
-| Fast-forward (hold) | Space |
+```
+bitrex/
+├── Source/
+│   ├── Core/          The emulator: CPU, memory, cartridges, video, audio, input (no Qt)
+│   ├── Debugger/      Breakpoints, stepping and the disassembler (no Qt)
+│   ├── Frontend/      The Qt application
+│   └── Main.cpp       Starts bitrex
+├── cmake/             CMake helpers, and the macOS, Windows and Linux app files
+├── icons/             bitrex's icon: bitrex.svg, and the PNGs, .ico and .icns made from it
+├── images/            The README's banner and screenshots
+├── CMakeLists.txt     Build configuration
+├── CMakePresets.json  The MSVC build presets
+├── vcpkg.json         The Qt that MSVC builds get from vcpkg
+└── BUILD_*.md         Build guides for Linux, macOS and Windows
+```
 
-When the cartridge has battery-backed RAM, the emulator stores it in a
-`.battery` file next to the ROM. For example, `game.gb` uses `game.gb.battery`.
+In `cmake/`, `VcpkgSetup.cmake` gets Qt from Visual Studio's vcpkg for MSVC builds,
+`DeployQt.cmake` copies Qt's plugins next to the MSVC executable, `Info.plist.in` describes the
+macOS app, `bitrex.rc.in` gives the Windows executable its icon, and `bitrex.desktop.in` is the
+Linux applications menu entry.
 
-## Project layout
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-- `Source/` — `Core/` holds the emulator (no Qt), `Debugger/` the debugger's breakpoints, stepping
-  and disassembler (no Qt), `Frontend/` the Qt application, and `Main.cpp` starts it
-- `BUILD_LINUX.md`, `BUILD_WINDOWS.md` and `BUILD_MACOS.md` — build instructions
-- `CMakeLists.txt` — build configuration
-- `cmake/` — CMake helpers: `VcpkgSetup.cmake` gets Qt from Visual Studio's vcpkg for MSVC builds,
-  `DeployQt.cmake` copies Qt's plugins next to the MSVC executable, `Info.plist.in` describes the
-  macOS app, `bitrex.rc.in` gives the Windows executable its icon, and `bitrex.desktop.in` is the
-  Linux applications menu entry
-- `icons/` — bitrex's icon: `bitrex.svg`, and the PNGs, Windows `.ico` and macOS `.icns` made from
-  it
-- `CMakePresets.json` and `vcpkg.json` — the MSVC build and the Qt it gets from vcpkg
-
+<!-- CONTRIBUTING -->
 ## Contributing
 
-Contributions and bug reports are welcome. Open an issue to describe a
-compatibility problem or proposed change, or submit a pull
-request with a focused improvement.
+Contributions and bug reports are welcome. Open an
+[issue](https://github.com/briskycola/gbemu/issues) to describe a compatibility problem or a
+proposed change, or submit a pull request with a focused improvement:
+
+1. Fork the project
+2. Create a branch for your change (`git checkout -b fix/window-timing`)
+3. Commit your changes (`git commit -m "Fix the window's timing on the DMG"`)
+4. Push the branch (`git push origin fix/window-timing`)
+5. Open a pull request
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- LICENSE -->
+## License
+
+Distributed under the GNU General Public License v3.0. See [`LICENSE`](LICENSE) for more
+information.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- ACKNOWLEDGMENTS -->
+## Acknowledgments
+
+* [Pan Docs](https://gbdev.io/pandocs/), the Game Boy technical reference that bitrex follows
+* [gb-opcodes](https://gbdev.io/gb-opcodes/optables/) and
+  [pastraiser's opcode table](https://www.pastraiser.com/cpu/gameboy/gameboy_opcodes.html), for the
+  CPU's instructions
+* [jgilchrist/gbemu](https://github.com/jgilchrist/gbemu), for its opcode tables
+* [mooneye test suite](https://github.com/Gekkio/mooneye-test-suite),
+  [Mealybug Tearoom tests](https://github.com/mattcurrie/mealybug-tearoom-tests),
+  [dmg-acid2](https://github.com/mattcurrie/dmg-acid2), [cgb-acid2](https://github.com/mattcurrie/cgb-acid2)
+  and Blargg's test ROMs, for checking bitrex against the real hardware
+* [SameBoy](https://sameboy.github.io/) and [BGB](https://bgb.bircd.org/), for reference, and BGB
+  for the debugger's layout
+* [RGBDS](https://rgbds.gbdev.io/), whose syntax and symbol files the debugger uses
+* [Best-README-Template](https://github.com/othneildrew/Best-README-Template)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Top contributors
+
+<a href="https://github.com/briskycola/gbemu/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=briskycola/gbemu" alt="contrib.rocks image" />
+</a>
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- MARKDOWN LINKS & IMAGES -->
+[contributors-shield]: https://img.shields.io/github/contributors/briskycola/gbemu.svg?style=for-the-badge
+[contributors-url]: https://github.com/briskycola/gbemu/graphs/contributors
+[forks-shield]: https://img.shields.io/github/forks/briskycola/gbemu.svg?style=for-the-badge
+[forks-url]: https://github.com/briskycola/gbemu/network/members
+[stars-shield]: https://img.shields.io/github/stars/briskycola/gbemu.svg?style=for-the-badge
+[stars-url]: https://github.com/briskycola/gbemu/stargazers
+[issues-shield]: https://img.shields.io/github/issues/briskycola/gbemu.svg?style=for-the-badge
+[issues-url]: https://github.com/briskycola/gbemu/issues
+[license-shield]: https://img.shields.io/github/license/briskycola/gbemu.svg?style=for-the-badge
+[license-url]: https://github.com/briskycola/gbemu/blob/main/LICENSE
+[CPP-badge]: https://img.shields.io/badge/C++17-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
+[CPP-url]: https://isocpp.org/
+[Qt-badge]: https://img.shields.io/badge/Qt_6-41CD52?style=for-the-badge&logo=qt&logoColor=white
+[Qt-url]: https://www.qt.io/
+[CMake-badge]: https://img.shields.io/badge/CMake-064F8C?style=for-the-badge&logo=cmake&logoColor=white
+[CMake-url]: https://cmake.org/
+[Linux-badge]: https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black
+[macOS-badge]: https://img.shields.io/badge/macOS-000000?style=for-the-badge&logo=apple&logoColor=white
+[Windows-badge]: https://img.shields.io/badge/Windows-0078D6?style=for-the-badge&logoColor=white

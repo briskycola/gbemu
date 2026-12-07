@@ -142,7 +142,7 @@ back, and closing Terminal doesn't close bitrex.
 
 The app uses the Qt that Homebrew installed, so it runs on the Mac that built it as long as
 Homebrew's Qt stays installed. You can move it to the Applications folder. See
-[Run](README.md#run) in the README for how to open games, set up the BIOS files, and change the
+[Usage](README.md#usage) in the README for how to open games, set up the BIOS files, and change the
 settings.
 
 ## Differences on macOS
