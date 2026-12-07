@@ -28,13 +28,33 @@ Emulation coverage is still evolving, so compatibility varies by game.
 | --- | --- |
 | ![Pokémon Crystal gameplay](images/pokemon_crystal_1.png) | ![Pokémon Crystal gameplay](images/pokemon_crystal_2.png) |
 
-| Super Mario Bros. Deluxe | Super Mario Bros. Deluxe |
+| The Legend of Zelda: Oracle of Seasons | The Legend of Zelda: Oracle of Seasons |
 | --- | --- |
-| ![Super Mario Bros. Deluxe gameplay](images/smbd_1.png) | ![Super Mario Bros. Deluxe gameplay](images/smbd_2.png) |
+| ![The Legend of Zelda: Oracle of Seasons gameplay](images/oracle_of_seasons_1.png) | ![The Legend of Zelda: Oracle of Seasons gameplay](images/oracle_of_seasons_2.png) |
 
-| Super Mario Land 2 | Super Mario Land 2 |
+| Super Mario Land 2: 6 Golden Coins | Super Mario Land 2: 6 Golden Coins |
 | --- | --- |
-| ![Super Mario Land 2 gameplay](images/sml2_1.png) | ![Super Mario Land 2 gameplay](images/sml2_2.png) |
+| ![Super Mario Land 2: 6 Golden Coins gameplay](images/super_mario_land_1.png) | ![Super Mario Land 2: 6 Golden Coins gameplay](images/super_mario_land_2.png) |
+
+| Wario Land 3 | Wario Land 3 |
+| --- | --- |
+| ![Wario Land 3 gameplay](images/wario_land_3_1.png) | ![Wario Land 3 gameplay](images/wario_land_3_2.png) |
+
+| Mario Tennis | Mario Tennis |
+| --- | --- |
+| ![Mario Tennis gameplay](images/mario_tennis_1.png) | ![Mario Tennis gameplay](images/mario_tennis_2.png) |
+
+| Metal Gear Solid | Metal Gear Solid |
+| --- | --- |
+| ![Metal Gear Solid gameplay](images/metal_gear_solid_1.png) | ![Metal Gear Solid gameplay](images/metal_gear_solid_2.png) |
+
+| Rayman | Rayman |
+| --- | --- |
+| ![Rayman gameplay](images/rayman_1.png) | ![Rayman gameplay](images/rayman_2.png) |
+
+| Tomb Raider | Tomb Raider |
+| --- | --- |
+| ![Tomb Raider gameplay](images/tomb_raider_1.png) | ![Tomb Raider gameplay](images/tomb_raider_2.png) |
 
 ## Build
 
