@@ -9,6 +9,7 @@ CMake and the Qt 6 packages your distribution provides.
 - [2. Get the source code](#2-get-the-source-code)
 - [3. Build](#3-build)
 - [4. Run](#4-run)
+- [5. Install](#5-install)
 - [Build options](#build-options)
 - [Updating and rebuilding](#updating-and-rebuilding)
 - [Troubleshooting](#troubleshooting)
@@ -217,6 +218,35 @@ To start a game straight away, pass the ROM's path:
 
 gbemu runs from its build folder and doesn't need to be installed. See [Run](README.md#run) in the
 README for how to open games, set up the BIOS files, and change the settings.
+
+## 5. Install
+
+Installing gbemu is optional. It puts gbemu in your desktop's applications menu with its icon, and
+lets Wayland desktops show the icon in the taskbar and the window switcher.
+
+To install it for yourself only, into `~/.local`:
+
+```sh
+cmake --install build --prefix ~/.local
+```
+
+To install it for every user, into `/usr/local`:
+
+```sh
+sudo cmake --install build
+```
+
+This installs the program into the prefix's `bin` folder, the applications menu entry into
+`share/applications`, and the icons into `share/icons/hicolor`, all named
+`io.github.briskycola.gbemu`. Some desktops only show a new entry after you log out and back in.
+
+After rebuilding, install again to update the installed gbemu. To uninstall it, delete the files
+the last install listed in `build/install_manifest.txt`, with `sudo` if you installed it for every
+user:
+
+```sh
+xargs rm < build/install_manifest.txt
+```
 
 ## Build options
 
