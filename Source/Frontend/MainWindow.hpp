@@ -125,8 +125,6 @@ class MainWindow final : public QMainWindow
         explicit MainWindow(QWidget *parent = nullptr);
         ~MainWindow() override;
 
-        void loadInitialROM(const QString &filename);
-
         // Called by std::terminate for an exception nothing caught: shows
         // the error, then ends the program
         [[noreturn]] static void reportUncaughtException();

@@ -19,7 +19,7 @@ class Launcher
         // only when started from a terminal
         static bool shouldStartDetachedCopy();
 
-        // Starts the copy with the same arguments. Returns whether it started.
-        // Needs a QCoreApplication.
+        // Starts the copy. Returns whether it started. Needs a
+        // QCoreApplication.
         static bool startDetachedCopy();
 };

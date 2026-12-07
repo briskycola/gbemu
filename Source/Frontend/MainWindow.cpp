@@ -254,8 +254,6 @@ MainWindow::~MainWindow()
     if (audioSink) audioSink->stop();
 }
 
-void MainWindow::loadInitialROM(const QString &filename) { if (!filename.isEmpty()) openROM(filename); }
-
 // The output chosen in the settings while it is connected, otherwise the
 // system default
 QAudioDevice MainWindow::chosenAudioDevice() const

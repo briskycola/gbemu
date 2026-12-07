@@ -266,12 +266,6 @@ it runs from any terminal, or by double-clicking it in File Explorer:
 .\build\Release\bitrex.exe
 ```
 
-To start a game straight away, pass the ROM's path:
-
-```powershell
-.\build\Release\bitrex.exe path\to\game.gbc
-```
-
 bitrex runs from its build folder and doesn't need to be installed. See [Usage](README.md#usage) in
 the README for how to open games, set up the BIOS files, and change the settings.
 
@@ -448,12 +442,6 @@ Run bitrex from the UCRT64 shell, so it can find the Qt and GCC DLLs:
 
 ```sh
 ./build/bitrex.exe
-```
-
-To start a game straight away, pass the ROM's path:
-
-```sh
-./build/bitrex.exe path/to/game.gbc
 ```
 
 See [Usage](README.md#usage) in the README for how to use bitrex.
