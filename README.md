@@ -344,6 +344,7 @@ information.
 <!-- ACKNOWLEDGMENTS -->
 ## Acknowledgments
 
+* Riley White, who designed the bitrex logo
 * [Pan Docs](https://gbdev.io/pandocs/), the Game Boy technical reference that bitrex follows
 * [gb-opcodes](https://gbdev.io/gb-opcodes/optables/) and
   [pastraiser's opcode table](https://www.pastraiser.com/cpu/gameboy/gameboy_opcodes.html), for the
