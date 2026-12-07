@@ -42,6 +42,7 @@ gbemu uses CMake and Qt 6. Follow the instructions for your system:
 
 - [Building on Linux](BUILD_LINUX.md)
 - [Building on Windows](BUILD_WINDOWS.md), with MSVC (Visual Studio 2026) or MSYS2 UCRT64
+- [Building on macOS](BUILD_MACOS.md), with Homebrew
 
 Each covers what to install, and how to make a Release build (optimized, for playing games) or a
 Debug build (for debugging the emulator).
@@ -66,6 +67,15 @@ On Windows with MSVC:
 ```powershell
 .\build\Release\gbemu.exe
 ```
+
+On macOS, the build makes an app:
+
+```sh
+open build/gbemu.app
+```
+
+On macOS, Settings is in the **gbemu** menu and shortcuts use Cmd in place of Ctrl. See
+[Differences on macOS](BUILD_MACOS.md#differences-on-macos).
 
 Use **File > Open ROM...** to browse for a `.gb`, `.gbc`, or `.sgb` file. Double-click
 a folder to enter it, or type a path into the bar at the top of the browser and press Enter.
@@ -103,7 +113,8 @@ uses), the volume, and mute. If the chosen device is unplugged, the system defau
 is plugged back in.
 
 Settings are saved as JSON in `settings.json` in your user configuration folder
-(`%LOCALAPPDATA%\gbemu` on Windows, `~/.config/gbemu` on Linux).
+(`%LOCALAPPDATA%\gbemu` on Windows, `~/.config/gbemu` on Linux, `~/Library/Preferences/gbemu` on
+macOS).
 
 A ROM can also be passed on the command line:
 
@@ -174,10 +185,11 @@ When the cartridge has battery-backed RAM, the emulator stores it in a
 
 - `Source/` — `Core/` holds the emulator (no Qt), `Debugger/` the debugger's breakpoints, stepping
   and disassembler (no Qt), `Frontend/` the Qt application, and `Main.cpp` starts it
-- `BUILD_LINUX.md` and `BUILD_WINDOWS.md` — build instructions
+- `BUILD_LINUX.md`, `BUILD_WINDOWS.md` and `BUILD_MACOS.md` — build instructions
 - `CMakeLists.txt` — build configuration
 - `cmake/` — CMake helpers: `VcpkgSetup.cmake` gets Qt from Visual Studio's vcpkg for MSVC builds,
-  and `DeployQt.cmake` copies Qt's plugins next to the MSVC executable
+  `DeployQt.cmake` copies Qt's plugins next to the MSVC executable, and `Info.plist.in` describes
+  the macOS app
 - `CMakePresets.json` and `vcpkg.json` — the MSVC build and the Qt it gets from vcpkg
 
 ## Contributing

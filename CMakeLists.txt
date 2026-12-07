@@ -57,10 +57,16 @@ add_library(gbemu_debugger STATIC ${DEBUGGER_FILES})
 target_link_libraries(gbemu_debugger PUBLIC gbemu_core)
 
 # The Qt application. WIN32 makes it a Windows GUI program, so it doesn't open
-# a console window; other platforms ignore it.
+# a console window. MACOSX_BUNDLE makes it a macOS app, gbemu.app, which macOS
+# needs to give it a Dock icon, bring it to the front and draw it sharply on
+# Retina screens. Each platform ignores the other's.
 file(GLOB_RECURSE FRONTEND_FILES CONFIGURE_DEPENDS Source/Frontend/*.cpp)
-add_executable(gbemu WIN32 Source/Main.cpp ${FRONTEND_FILES})
+add_executable(gbemu WIN32 MACOSX_BUNDLE Source/Main.cpp ${FRONTEND_FILES})
 target_link_libraries(gbemu PRIVATE gbemu_core gbemu_debugger Qt6::Widgets Qt6::Multimedia Qt6::Network)
+set_target_properties(gbemu PROPERTIES
+    MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Info.plist.in"
+    MACOSX_BUNDLE_BUNDLE_NAME gbemu
+    MACOSX_BUNDLE_GUI_IDENTIFIER io.github.briskycola.gbemu)
 gbemu_deploy_qt(gbemu)
 
 # A Visual Studio solution starts gbemu when debugging, instead of ALL_BUILD

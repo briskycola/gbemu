@@ -8,13 +8,14 @@
 
 // Usage: gbemu [rom]
 //
-// gbemu runs as a copy of itself, detached from the terminal, and returns at
-// once (see Launcher). Boot ROMs are chosen in the Settings window.
+// Started from a terminal, gbemu runs as a copy of itself, detached from the
+// terminal, and returns at once (see Launcher). Boot ROMs are chosen in the
+// Settings window.
 int main(int argc, char **argv)
 {
     // Start the detached copy, with only Qt's core so this exits quickly. If
     // it can't be started, gbemu runs here instead.
-    if (!Launcher::isDetachedCopy())
+    if (Launcher::shouldStartDetachedCopy())
     {
         QCoreApplication launcher(argc, argv);
         if (Launcher::startDetachedCopy()) return 0;
