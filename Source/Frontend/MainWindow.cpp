@@ -150,9 +150,13 @@ MainWindow::MainWindow(QWidget *parent)
     connect(openAction, &QAction::triggered, this, &MainWindow::openROMDialog);
     QAction *closeAction = fileMenu->addAction(tr("&Close ROM"));
     connect(closeAction, &QAction::triggered, this, [this] { if (confirmUnplug()) closeROM(); });
+    // macOS moves Exit to the app menu, as Quit gbemu
+#ifndef Q_OS_MACOS
     fileMenu->addSeparator();
+#endif
     QAction *exitAction = fileMenu->addAction(tr("E&xit"));
     exitAction->setShortcut(QKeySequence::Quit);
+    exitAction->setMenuRole(QAction::QuitRole);
     connect(exitAction, &QAction::triggered, qApp, &QApplication::quit);
 
     QMenu *emulationMenu = menuBar()->addMenu(tr("&Emulation"));
@@ -211,9 +215,16 @@ MainWindow::MainWindow(QWidget *parent)
     addAction(resetAction);
     addAction(debuggerAction);
 
+    // macOS moves Settings to the app menu, so there it doesn't get a menu
+    // of its own, which would be left empty
+#ifdef Q_OS_MACOS
+    QMenu *settingsMenu = fileMenu;
+#else
     QMenu *settingsMenu = menuBar()->addMenu(tr("&Settings"));
+#endif
     QAction *settingsAction = settingsMenu->addAction(tr("&Settings..."));
     settingsAction->setShortcut(QKeySequence::Preferences);
+    settingsAction->setMenuRole(QAction::PreferencesRole);
     connect(settingsAction, &QAction::triggered, this, [this] { openSettings(SettingsDialog::Page::Emulation); });
     resizeToScale(settings.windowScale);
     // Size it again once it is on screen, from the menu bar's real height

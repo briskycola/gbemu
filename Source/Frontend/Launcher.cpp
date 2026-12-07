@@ -6,6 +6,9 @@
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
 #endif
+#ifdef Q_OS_MACOS
+#include <unistd.h>
+#endif
 
 namespace launcher
 {
@@ -16,6 +19,17 @@ namespace launcher
 bool Launcher::isDetachedCopy()
 {
     return qEnvironmentVariableIsSet(launcher::DETACHED_COPY_VARIABLE);
+}
+
+bool Launcher::shouldStartDetachedCopy()
+{
+    if (isDetachedCopy()) return false;
+#ifdef Q_OS_MACOS
+    // Finder, the Dock and open start apps without a terminal
+    return isatty(STDIN_FILENO) != 0;
+#else
+    return true;
+#endif
 }
 
 bool Launcher::startDetachedCopy()
