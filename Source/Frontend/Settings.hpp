@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Emulator.hpp"
+#include "Frontend/Assistant/ChatClient.hpp"
 #include <QJsonObject>
 #include <QString>
 #include <array>
@@ -37,6 +38,11 @@
 //         "up": "W", "down": "S", "left": "A", "right": "D",
 //         "a": "P", "b": "O", "select": "Backspace", "start": "Return",
 //         "fastForward": "Space"
+//     },
+//     "assistant": {
+//         "baseURL": "https://api.openai.com/v1",  (any OpenAI-compatible server)
+//         "model": "",
+//         "apiKey": ""                   (empty uses the OPENAI_API_KEY environment variable)
 //     }
 // }
 
@@ -75,6 +81,11 @@ namespace video
 namespace audio
 {
     static constexpr int MAX_VOLUME = 100;
+}
+
+namespace assistant_settings
+{
+    static constexpr const char *DEFAULT_BASE_URL = "https://api.openai.com/v1";
 }
 
 namespace input
@@ -119,6 +130,10 @@ class Settings
         std::array<int, input::BUTTON_COUNT> buttonKeys = input::DEFAULT_BUTTON_KEYS;
         // The key held to fast-forward
         int fastForwardKey = input::DEFAULT_FAST_FORWARD_KEY;
+
+        // The debugger's assistant: an OpenAI-compatible server and model.
+        // The API key is stored as typed, in plain text.
+        ChatSettings assistant{QString::fromLatin1(assistant_settings::DEFAULT_BASE_URL), QString(), QString()};
 
         // The boot ROM path for one console
         const QString& bootROM(Console console) const;

@@ -46,6 +46,7 @@ SettingsDialog::SettingsDialog(const Settings &settings, std::function<bool(cons
     categories->addItem(tr("Video"));
     categories->addItem(tr("Audio"));
     categories->addItem(tr("Input"));
+    categories->addItem(tr("Assistant"));
     categories->setFixedWidth(settings_dialog::CATEGORY_LIST_WIDTH);
 
     pages = new QStackedWidget(this);
@@ -54,6 +55,7 @@ SettingsDialog::SettingsDialog(const Settings &settings, std::function<bool(cons
     pages->addWidget(createVideoPage(settings));
     pages->addWidget(createAudioPage(settings));
     pages->addWidget(createInputPage(settings));
+    pages->addWidget(createAssistantPage(settings));
     connect(categories, &QListWidget::currentRowChanged, pages, &QStackedWidget::setCurrentIndex);
     categories->setCurrentRow(0);
 
@@ -272,6 +274,44 @@ QWidget* SettingsDialog::createInputPage(const Settings &settings)
     return page;
 }
 
+QWidget* SettingsDialog::createAssistantPage(const Settings &settings)
+{
+    QWidget *page = new QWidget(this);
+    QFormLayout *form = new QFormLayout(page);
+
+    assistantBaseURLEdit = new QLineEdit(settings.assistant.baseURL);
+    assistantBaseURLEdit->setPlaceholderText(QString::fromLatin1(assistant_settings::DEFAULT_BASE_URL));
+    form->addRow(tr("Server:"), assistantBaseURLEdit);
+    QLabel *serverNote = new QLabel(tr("Any server with OpenAI's chat completions API, with function calling. "
+                                       "For example https://api.openai.com/v1, https://api.anthropic.com/v1 "
+                                       "(Claude), http://localhost:11434/v1 (Ollama) or http://localhost:1234/v1 "
+                                       "(LM Studio)."));
+    serverNote->setWordWrap(true);
+    form->addRow(QString(), serverNote);
+
+    assistantModelEdit = new QLineEdit(settings.assistant.model);
+    assistantModelEdit->setPlaceholderText(tr("For example gpt-5, claude-opus-5-5 or llama3.1"));
+    form->addRow(tr("Model:"), assistantModelEdit);
+
+    assistantAPIKeyEdit = new QLineEdit(settings.assistant.apiKey);
+    assistantAPIKeyEdit->setEchoMode(QLineEdit::Password);
+    assistantAPIKeyEdit->setPlaceholderText(tr("Uses %1 if empty").arg(QString::fromLatin1(chat_client::API_KEY_VARIABLE)));
+    form->addRow(tr("API key:"), assistantAPIKeyEdit);
+    QLabel *keyNote = new QLabel(tr("The key is saved in plain text in bitrex's settings file. Leave it empty to "
+                                    "use the %1 environment variable instead, or for a local server that needs no "
+                                    "key. Conversations are never saved.")
+                                     .arg(QString::fromLatin1(chat_client::API_KEY_VARIABLE)));
+    keyNote->setWordWrap(true);
+    form->addRow(QString(), keyNote);
+
+    QLabel *note = new QLabel(tr("The assistant is in the debugger (View > Debugger, Assistant tab). It can read "
+                                 "and change the game, press its buttons and reset it; resets and changes to memory "
+                                 "or registers ask you first."));
+    note->setWordWrap(true);
+    form->addRow(QString(), note);
+    return page;
+}
+
 std::array<QString, input::BUTTON_COUNT> SettingsDialog::buttonNames()
 {
     return {tr("Up"), tr("Down"), tr("Left"), tr("Right"), tr("A"), tr("B"), tr("Select"), tr("Start")};
@@ -375,6 +415,10 @@ Settings SettingsDialog::editedSettings() const
     for (size_t button = 0; button < input::BUTTON_COUNT; button++)
         edited.buttonKeys[button] = buttonKeyButtons[button]->getKey();
     edited.fastForwardKey = fastForwardKeyButton->getKey();
+    edited.assistant.baseURL = assistantBaseURLEdit->text().trimmed();
+    if (edited.assistant.baseURL.isEmpty()) edited.assistant.baseURL = QString::fromLatin1(assistant_settings::DEFAULT_BASE_URL);
+    edited.assistant.model = assistantModelEdit->text().trimmed();
+    edited.assistant.apiKey = assistantAPIKeyEdit->text().trimmed();
     return edited;
 }
 

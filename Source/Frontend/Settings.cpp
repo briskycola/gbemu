@@ -34,6 +34,10 @@ namespace settings
     static constexpr const char *MUTED                   = "muted";
     static constexpr const char *INPUT                   = "input";
     static constexpr const char *FAST_FORWARD_KEY        = "fastForward";
+    static constexpr const char *ASSISTANT               = "assistant";
+    static constexpr const char *ASSISTANT_BASE_URL      = "baseURL";
+    static constexpr const char *ASSISTANT_MODEL         = "model";
+    static constexpr const char *ASSISTANT_API_KEY       = "apiKey";
 
     // The words stored for each choice, in the order of its enum
     static const std::vector<QString> HARDWARE_MODEL_NAMES  = {"automatic", "gameBoy", "gameBoyColor", "superGameBoy"};
@@ -124,6 +128,12 @@ QJsonObject Settings::toJson() const
         input[settings::BUTTON_NAMES[button]] = QKeySequence(buttonKeys[button]).toString(QKeySequence::PortableText);
     input[settings::FAST_FORWARD_KEY] = QKeySequence(fastForwardKey).toString(QKeySequence::PortableText);
     root[settings::INPUT] = input;
+
+    QJsonObject assistantObject;
+    assistantObject[settings::ASSISTANT_BASE_URL] = assistant.baseURL;
+    assistantObject[settings::ASSISTANT_MODEL] = assistant.model;
+    assistantObject[settings::ASSISTANT_API_KEY] = assistant.apiKey;
+    root[settings::ASSISTANT] = assistantObject;
     return root;
 }
 
@@ -182,6 +192,11 @@ Settings Settings::fromJson(const QJsonObject &root)
     const QKeySequence fastForward = QKeySequence::fromString(
         input.value(settings::FAST_FORWARD_KEY).toString(), QKeySequence::PortableText);
     if (!fastForward.isEmpty()) loaded.fastForwardKey = fastForward[0].key();
+
+    const QJsonObject assistant = root.value(settings::ASSISTANT).toObject();
+    loaded.assistant.baseURL = assistant.value(settings::ASSISTANT_BASE_URL).toString(loaded.assistant.baseURL);
+    loaded.assistant.model = assistant.value(settings::ASSISTANT_MODEL).toString();
+    loaded.assistant.apiKey = assistant.value(settings::ASSISTANT_API_KEY).toString();
     return loaded;
 }
 

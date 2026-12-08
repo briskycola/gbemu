@@ -1,5 +1,6 @@
 #include "Frontend/Debugger/DebuggerWindow.hpp"
 #include "Core/Emulator.hpp"
+#include "Frontend/Debugger/AssistantView.hpp"
 #include "Frontend/Debugger/BreakpointsView.hpp"
 #include "Frontend/Debugger/DisassemblyView.hpp"
 #include "Frontend/Debugger/Hex.hpp"
@@ -20,7 +21,7 @@
 #include <QToolBar>
 #include <QVBoxLayout>
 
-DebuggerWindow::DebuggerWindow(QWidget *parent) : QWidget(parent, Qt::Window)
+DebuggerWindow::DebuggerWindow(QWidget *parent) : QWidget(parent, Qt::Window), assistant(*this)
 {
     setWindowTitle(tr("Debugger"));
     resize(debugger_window::DEFAULT_WIDTH, debugger_window::DEFAULT_HEIGHT);
@@ -51,46 +52,15 @@ DebuggerWindow::DebuggerWindow(QWidget *parent) : QWidget(parent, Qt::Window)
 
     QToolBar *toolBar = new QToolBar;
     toolBar->setToolButtonStyle(Qt::ToolButtonTextOnly);
-    runAction = addCommand(tr("Run"), QKeySequence(Qt::Key_F9), [this]
-        {
-            frameStepPending = false;
-            debugger.run();
-            resume(tr("Running"));
-        });
-    breakAction = addCommand(tr("Break"), QKeySequence(Qt::Key_Escape), [this]
-        {
-            debugger.pause();
-            resume(tr("Breaking…"));
-        });
-    stepIntoAction = addCommand(tr("Step Into"), QKeySequence(Qt::Key_F7), [this]
-        {
-            debugger.stepInto();
-            resume(tr("Stepping…"));
-        });
-    stepOverAction = addCommand(tr("Step Over"), QKeySequence(Qt::Key_F8), [this]
-        {
-            debugger.stepOver();
-            resume(tr("Stepping over…"));
-        });
-    stepOutAction = addCommand(tr("Step Out"), QKeySequence(Qt::SHIFT | Qt::Key_F8), [this]
-        {
-            debugger.stepOut();
-            resume(tr("Stepping out…"));
-        });
-    // Runs to the end of the frame, so its sound plays, and pauses at the
-    // start of the next one. Holding the key steps frame after frame.
-    stepFrameAction = addCommand(tr("Step Frame"), QKeySequence(Qt::Key_F6), [this]
-        {
-            frameStepPending = true;
-            debugger.run();
-            resume(tr("Running to the end of the frame…"));
-        });
+    runAction = addCommand(tr("Run"), QKeySequence(Qt::Key_F9), [this] { run(); });
+    breakAction = addCommand(tr("Break"), QKeySequence(Qt::Key_Escape), [this] { breakIn(); });
+    stepIntoAction = addCommand(tr("Step Into"), QKeySequence(Qt::Key_F7), [this] { stepInto(); });
+    stepOverAction = addCommand(tr("Step Over"), QKeySequence(Qt::Key_F8), [this] { stepOver(); });
+    stepOutAction = addCommand(tr("Step Out"), QKeySequence(Qt::SHIFT | Qt::Key_F8), [this] { stepOut(); });
+    stepFrameAction = addCommand(tr("Step Frame"), QKeySequence(Qt::Key_F6), [this] { stepFrame(); });
     runToCursorAction = addCommand(tr("Run to Cursor"), QKeySequence(Qt::Key_F4), [this]
         {
-            frameStepPending = false;
-            const uint16_t target = disassembly->cursorAddress();
-            debugger.runTo(target);
-            resume(tr("Running to %1…").arg(hex::word(target)));
+            runTo(disassembly->cursorAddress());
         });
     toggleBreakpointAction = addCommand(tr("Toggle Breakpoint"), QKeySequence(Qt::Key_F2), [this]
         {
@@ -128,6 +98,8 @@ DebuggerWindow::DebuggerWindow(QWidget *parent) : QWidget(parent, Qt::Window)
     QTabWidget *tabs = new QTabWidget;
     tabs->addTab(stack, tr("Stack"));
     tabs->addTab(breakpointsView, tr("Breakpoints"));
+    assistantView = new AssistantView(assistant);
+    tabs->addTab(assistantView, tr("Assistant"));
     bottom->addWidget(memory);
     bottom->addWidget(tabs);
     bottom->setStretchFactor(0, 3);
@@ -170,6 +142,8 @@ QAction *DebuggerWindow::addCommand(const QString &text, const QKeySequence &sho
 
 void DebuggerWindow::setEmulator(Emulator *newEmulator, const QString &romPath)
 {
+    // A tool waiting on the old game is over
+    assistant.getTools().gameChanged();
     if (attached) debugger.attach(nullptr);
     attached = false;
     emulator = newEmulator;
@@ -182,6 +156,8 @@ void DebuggerWindow::setEmulator(Emulator *newEmulator, const QString &romPath)
     status->setText(emulator ? tr("Running") : tr("No game"));
     // After the status, so it can say how many labels it loaded
     if (emulator) loadSymbolsFor(romPath);
+    assistant.loadRAMMap();
+    assistantView->settingsChanged();
     breakpointsView->refresh();
     updateAttachment();
     if (emulator) disassembly->showPC(emulator->getCPUState().pc);
@@ -232,10 +208,13 @@ void DebuggerWindow::resume(const QString &message)
 
 void DebuggerWindow::frameDone()
 {
-    if (!frameStepPending) return;
-    frameStepPending = false;
-    // Pause before the next frame's first instruction
-    debugger.stepInto();
+    if (frameStepPending)
+    {
+        frameStepPending = false;
+        // Pause before the next frame's first instruction
+        debugger.stepInto();
+    }
+    assistant.getTools().frameDone();
 }
 
 void DebuggerWindow::showPause()
@@ -245,13 +224,93 @@ void DebuggerWindow::showPause()
     paused = true;
     updateAttachment();
     if (!isVisible()) show();
-    raise();
-    activateWindow();
+    // A pause the assistant asked for leaves the focus in its tab
+    const bool forAssistant = assistant.getTools().isWaiting();
+    if (!forAssistant)
+    {
+        raise();
+        activateWindow();
+    }
     disassembly->showPC(emulator->getCPUState().pc);
-    disassembly->setFocus();
+    if (!forAssistant) disassembly->setFocus();
     refreshPanes();
     status->setText(pauseMessage());
     updateActions();
+    assistant.getTools().paused();
+}
+
+QString DebuggerWindow::pauseDescription() const
+{
+    return paused ? pauseMessage() : tr("Running");
+}
+
+void DebuggerWindow::run()
+{
+    frameStepPending = false;
+    debugger.run();
+    resume(tr("Running"));
+}
+
+void DebuggerWindow::breakIn()
+{
+    debugger.pause();
+    resume(tr("Breaking…"));
+}
+
+void DebuggerWindow::stepInto()
+{
+    debugger.stepInto();
+    resume(tr("Stepping…"));
+}
+
+void DebuggerWindow::stepOver()
+{
+    debugger.stepOver();
+    resume(tr("Stepping over…"));
+}
+
+void DebuggerWindow::stepOut()
+{
+    debugger.stepOut();
+    resume(tr("Stepping out…"));
+}
+
+// Runs to the end of the frame, so its sound plays, and pauses at the start
+// of the next one. Holding the key steps frame after frame.
+void DebuggerWindow::stepFrame()
+{
+    frameStepPending = true;
+    debugger.run();
+    resume(tr("Running to the end of the frame…"));
+}
+
+void DebuggerWindow::runTo(uint16_t address)
+{
+    frameStepPending = false;
+    debugger.runTo(address);
+    resume(tr("Running to %1…").arg(hex::word(address)));
+}
+
+bool DebuggerWindow::resetGame()
+{
+    return onReset && onReset();
+}
+
+void DebuggerWindow::stateChanged()
+{
+    refreshPanes();
+    if (paused && emulator) disassembly->showPC(emulator->getCPUState().pc);
+}
+
+void DebuggerWindow::setLinked(bool linked)
+{
+    assistantView->setLinked(linked);
+}
+
+void DebuggerWindow::setAssistantSettings(const ChatSettings &settings)
+{
+    assistant.setSettings(settings);
+    assistantView->settingsChanged();
 }
 
 QString DebuggerWindow::pauseMessage() const
@@ -323,6 +382,8 @@ void DebuggerWindow::showEvent(QShowEvent *event)
 // Closing the window lets a paused game go on, since nothing else could
 void DebuggerWindow::closeEvent(QCloseEvent *event)
 {
+    // The assistant works through this window, so it stops with it
+    assistant.stop();
     open = false;
     frameStepPending = false;
     if (paused)

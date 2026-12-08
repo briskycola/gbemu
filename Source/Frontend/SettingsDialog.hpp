@@ -26,6 +26,7 @@ class SettingsDialog final : public QDialog
             Video,
             Audio,
             Input,
+            Assistant,
         };
 
         // apply is called with the edited settings on OK or Apply and
@@ -54,6 +55,9 @@ class SettingsDialog final : public QDialog
         QCheckBox *mutedBox;
         std::array<KeyBindingButton *, input::BUTTON_COUNT> buttonKeyButtons{};
         KeyBindingButton *fastForwardKeyButton;
+        QLineEdit *assistantBaseURLEdit;
+        QLineEdit *assistantModelEdit;
+        QLineEdit *assistantAPIKeyEdit;
 
         QWidget* createBIOSPage(const Settings &settings);
         // Adds a boot ROM's row to the BIOS page: label, path, Browse button.
@@ -63,6 +67,7 @@ class SettingsDialog final : public QDialog
         QWidget* createVideoPage(const Settings &settings);
         QWidget* createAudioPage(const Settings &settings);
         QWidget* createInputPage(const Settings &settings);
+        QWidget* createAssistantPage(const Settings &settings);
 
         // The Game Boy buttons' names, in the order of GBButton
         static std::array<QString, input::BUTTON_COUNT> buttonNames();

@@ -1,11 +1,14 @@
 #pragma once
 
 #include "Debugger/Debugger.hpp"
+#include "Frontend/Assistant/AssistantSession.hpp"
+#include "Frontend/Assistant/GameControl.hpp"
 #include <QString>
 #include <QWidget>
 #include <functional>
 #include <utility>
 
+class AssistantView;
 class BreakpointsView;
 class DisassemblyView;
 class Emulator;
@@ -44,7 +47,10 @@ namespace debugger_window
 // frameDone(), which is how stepping a frame knows where the frame ends. The debugger is only attached to the
 // emulator while this window is open or there are breakpoints, so otherwise
 // the game runs as fast as without it.
-class DebuggerWindow final : public QWidget
+//
+// The Assistant tab drives the game through the same commands, as a
+// GameControl. Closing the window stops it.
+class DebuggerWindow final : public QWidget, public GameControl
 {
     private:
         Debugger debugger;
@@ -55,6 +61,7 @@ class DebuggerWindow final : public QWidget
         // Step Frame is running: pause once this frame is done
         bool frameStepPending = false;
         std::function<void()> onResume;
+        std::function<bool()> onReset;
         // The ROM whose symbol file was looked for
         QString symbolsROMPath;
 
@@ -64,6 +71,9 @@ class DebuggerWindow final : public QWidget
         StackView *stack;
         BreakpointsView *breakpointsView;
         QLabel *status;
+        // After the debugger, which its tools use
+        AssistantSession assistant;
+        AssistantView *assistantView;
         QTimer *refreshTimer;
 
         QAction *runAction;
@@ -84,8 +94,6 @@ class DebuggerWindow final : public QWidget
         void updateAttachment();
         void updateActions();
         void refreshPanes();
-        // A breakpoint or watchpoint was added, changed or removed
-        void breakpointsChanged();
         // Loads game.sym next to game.gb, the first time a ROM is debugged
         void loadSymbolsFor(const QString &romPath);
         void loadSymbols(const QString &path);
@@ -112,4 +120,26 @@ class DebuggerWindow final : public QWidget
         void frameDone();
 
         void setOnResume(std::function<void()> callback) { onResume = std::move(callback); }
+        // Resets the game as Emulation > Reset does, returning whether it did
+        void setOnReset(std::function<bool()> callback) { onReset = std::move(callback); }
+        void setAssistantSettings(const ChatSettings &settings);
+        // The link cable is in use, so the assistant is off
+        void setLinked(bool linked);
+
+        // GameControl, and the toolbar's commands
+        Emulator *currentEmulator() override { return emulator; }
+        Debugger &currentDebugger() override { return debugger; }
+        bool isPausedInDebugger() const override { return paused; }
+        QString pauseDescription() const override;
+        void breakIn() override;
+        void run() override;
+        void stepInto() override;
+        void stepOver() override;
+        void stepOut() override;
+        void stepFrame() override;
+        void runTo(uint16_t address) override;
+        bool resetGame() override;
+        // A breakpoint or watchpoint was added, changed or removed
+        void breakpointsChanged() override;
+        void stateChanged() override;
 };

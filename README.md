@@ -46,6 +46,7 @@
    - [Settings](#settings)
    - [Keyboard controls](#keyboard-controls)
    - [Debugger](#debugger)
+   - [Assistant](#assistant)
 4. [Project Structure](#project-structure)
 5. [Contributing](#contributing)
 6. [License](#license)
@@ -73,6 +74,8 @@ Emulation coverage is still evolving, so compatibility varies by game.
 - **Link cable** play with another bitrex over the network
 - **Debugger** with breakpoints, watchpoints, conditions, symbols, stepping, and views of the code,
   registers, memory and stack
+- **AI assistant** in the debugger, connected to any OpenAI-compatible model, that can inspect the
+  game, press its buttons, step through code and reset it
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -232,6 +235,7 @@ offers to open Settings when the game is opened.
 | **Video** | The window size (1× to 8× the Game Boy's screen), how the picture is scaled (fit the window, whole multiples only, or stretched), the colors original Game Boy games are shown in (gray, green, or Game Boy Pocket), and whether the Super Game Boy border is shown. Video settings take effect straight away. |
 | **Audio** | The output device (**System default** follows the device your system uses), the volume, and mute. If the chosen device is unplugged, the system default plays until it is plugged back in. |
 | **Input** | The keyboard controls. |
+| **Assistant** | The debugger's assistant: an OpenAI-compatible server, model, and API key. See [Assistant](#assistant). |
 
 Settings are saved as JSON in `settings.json` in your user configuration folder:
 
@@ -292,6 +296,43 @@ in the disassembly, and **Go To** and the breakpoint dialog take them in place o
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
+### Assistant
+
+The debugger's **Assistant** tab is a chat with a language model that can look at the running
+game and act on it. Ask it things like "what is the code at the cursor doing?", "find where my
+lives are stored", or "press Start, then walk right for two seconds". It can read and write memory
+and registers, disassemble, look up symbols, add and remove breakpoints and watchpoints, pause,
+step, resume, press buttons, wait for frames, and reset the game. It can't see the screen.
+
+Set it up on the **Assistant** page in Settings. Any server with OpenAI's chat completions API and
+function calling works:
+
+| Server | Server URL | Model, for example |
+| --- | --- | --- |
+| OpenAI | `https://api.openai.com/v1` | `gpt-5` |
+| Anthropic (Claude) | `https://api.anthropic.com/v1` | `claude-opus-5-5` |
+| Ollama | `http://localhost:11434/v1` | `llama3.1` |
+| LM Studio | `http://localhost:1234/v1` | the loaded model's name |
+
+The API key is saved in plain text in `settings.json`. Leave it empty to use the `OPENAI_API_KEY`
+environment variable instead, or for a local server that needs no key.
+
+To tell the assistant about a game, give it a RAM map: a text file saying what each address holds
+and how it is stored, such as one copied from [Data Crystal](https://datacrystal.tcrf.net/). With the
+game open, choose **RAM Map > Load...** in the Assistant tab. bitrex keeps a copy for that game,
+found by its cartridge header, so the original file can go and renaming the ROM doesn't lose it.
+The map is given to the model whenever the game is open, so a request like "give me 99 lives" needs
+no address. The tab says when one is loaded, and **RAM Map > Remove** forgets it.
+
+Resetting the game and changing memory or registers ask you first. Every action the assistant
+takes is listed in the chat. **Stop** interrupts it, and closing the debugger stops it too. The
+assistant is off while the link cable is in use (hosting, joining or connected), since pausing or
+resetting one game would hold up the other player's.
+Conversations are kept in memory only: they are never saved, and **Clear** or closing bitrex
+forgets them.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
 <!-- PROJECT STRUCTURE -->
 ## Project Structure
 
@@ -300,7 +341,7 @@ bitrex/
 ├── Source/
 │   ├── Core/          The emulator: CPU, memory, cartridges, video, audio, input (no Qt)
 │   ├── Debugger/      Breakpoints, stepping and the disassembler (no Qt)
-│   ├── Frontend/      The Qt application
+│   ├── Frontend/      The Qt application, including the assistant (Frontend/Assistant)
 │   └── Main.cpp       Starts bitrex
 ├── cmake/             CMake helpers, and the macOS, Windows and Linux app files
 ├── icons/             bitrex's icon: bitrex.svg, and the PNGs, .ico and .icns made from it
