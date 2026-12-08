@@ -15,6 +15,34 @@
 //    Boy's palettes.
 //    https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only
 
+namespace color
+{
+    // RGB555 colors pack three 5-bit channels: red in bits
+    // 0-4, green in bits 5-9, and blue in bits 10-14
+    static constexpr uint16_t RGB555_CHANNEL_MASK = 0x1F;
+    static constexpr uint8_t RGB555_GREEN_SHIFT   = 5;
+    static constexpr uint8_t RGB555_BLUE_SHIFT    = 10;
+
+    // BGPI/OBPI: bits 0-5 are the byte index into palette memory,
+    // bit 7 turns on auto-increment, and bit 6 is unused (reads 1)
+    static constexpr uint8_t PALETTE_INDEX_MASK      = 0x3F;
+    static constexpr uint8_t AUTO_INCREMENT_FLAG     = 0x80;
+    static constexpr uint8_t PALETTE_INDEX_UNUSED_BIT = 0x40;
+    static constexpr uint8_t PALETTE_INDEX_WRITABLE  = AUTO_INCREMENT_FLAG | PALETTE_INDEX_MASK;
+
+    // Color indices and shades are both 2 bits
+    static constexpr uint8_t COLOR_INDEX_MASK = 0x03;
+    static constexpr uint8_t SHADE_MASK       = 0x03;
+    static constexpr uint8_t BITS_PER_SHADE   = 2;
+
+    // Each CGB palette holds 4 colors of 2 bytes each (little-endian).
+    // Bit 15 of a color is unused.
+    static constexpr uint8_t PALETTE_NUMBER_MASK  = 0x07;
+    static constexpr uint8_t BYTES_PER_COLOR      = 2;
+    static constexpr uint8_t BYTES_PER_PALETTE    = BYTES_PER_COLOR * 4;
+    static constexpr uint8_t COLOR_HIGH_BYTE_MASK = 0x7F;
+}
+
 // The four gray shades, by their 2-bit values
 enum class Shade
 {

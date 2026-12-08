@@ -39,6 +39,33 @@ class AddressLabels
 
 class Disassembler
 {
+    private:
+        // Each opcode's text. Operands are filled in from the bytes after it:
+        //   {b}  an 8-bit value              $42
+        //   {w}  a 16-bit value              $C000
+        //   {a}  a 16-bit address            $C000, or its label
+        //   {r}  where a relative jump goes  $0150, or its label
+        //   {h}  an LDH address              [$FF44], or [its label]
+        //   {s}  a signed 8-bit value        $05 or -$03
+        //   {o}  the same, as an offset      +$05 or -$03
+        // nullptr marks the 11 opcodes the CPU doesn't have, and $CB is the
+        // prefix of the second table.
+        // https://gbdev.io/pandocs/CPU_Instruction_Set.html
+        // https://gbdev.io/gb-opcodes/optables/
+        static const std::array<const char *, 256> OPCODES;
+
+        // The $CB table is regular: an operation in the top bits, a register
+        // in the low 3
+        static const std::array<const char *, 8> CB_REGISTERS;
+        static const std::array<const char *, 8> CB_SHIFTS;
+        static const std::array<const char *, 4> CB_BIT_OPERATIONS;
+
+        static std::string hexByte(uint8_t value);
+        static std::string hexWord(uint16_t value);
+        static std::string signedByte(int8_t value);
+        // The text of a $CB-prefixed instruction
+        static std::string cbText(uint8_t opcode);
+
     public:
         // How many bytes the instruction starting with this opcode takes.
         // STOP takes 2, since a padding byte follows it.
@@ -60,4 +87,8 @@ class Disassembler
         // Whether an opcode returns from a subroutine (RET, conditional or
         // not, and RETI)
         static bool isReturn(uint8_t opcode);
+
+    private:
+        // An address as its label, if it has one
+        static std::string addressText(uint16_t address, const AddressLabels *labels);
 };

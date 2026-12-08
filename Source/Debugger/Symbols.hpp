@@ -23,6 +23,9 @@ class Symbols
         std::map<std::string, std::pair<uint32_t, uint16_t>> places;
         std::map<std::pair<uint32_t, uint16_t>, std::string> labels;
 
+        // Reads hex digits. Returns false if there are none, or too many.
+        static bool parseHex(const std::string &text, uint32_t limit, uint32_t &value);
+
     public:
         // Reads the labels in a symbol file's text, replacing any there were.
         // Lines that aren't labels are skipped. Returns how many it read.

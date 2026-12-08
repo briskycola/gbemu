@@ -10,19 +10,12 @@
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
-// What a row of the list is
-static constexpr int IS_WATCHPOINT_ROLE = Qt::UserRole;
-static constexpr int INDEX_ROLE         = Qt::UserRole + 1;
-static constexpr int ADDRESS_ROLE       = Qt::UserRole + 2;
-
-enum Column { KIND_COLUMN, PLACE_COLUMN, CONDITION_COLUMN, COLUMN_COUNT };
-
 BreakpointsView::BreakpointsView(Debugger &debugger, QWidget *parent) :
     QWidget(parent),
     debugger(debugger)
 {
     breakpointList = new QTreeWidget;
-    breakpointList->setColumnCount(COLUMN_COUNT);
+    breakpointList->setColumnCount(breakpoints_view::COLUMN_COUNT);
     breakpointList->setHeaderLabels({tr("Pause on"), tr("Where"), tr("Condition")});
     breakpointList->setRootIsDecorated(false);
     breakpointList->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
@@ -70,10 +63,10 @@ void BreakpointsView::refresh()
             if (!label.empty()) place += QStringLiteral(" %1").arg(QString::fromStdString(label));
         }
         QTreeWidgetItem *breakpointItem = new QTreeWidgetItem(breakpointList, {tr("Run"), place, QString::fromStdString(breakpoint.condition.text())});
-        breakpointItem->setCheckState(KIND_COLUMN, breakpoint.enabled ? Qt::Checked : Qt::Unchecked);
-        breakpointItem->setData(KIND_COLUMN, IS_WATCHPOINT_ROLE, false);
-        breakpointItem->setData(KIND_COLUMN, INDEX_ROLE, static_cast<uint>(breakpointIndex));
-        breakpointItem->setData(KIND_COLUMN, ADDRESS_ROLE, breakpoint.address);
+        breakpointItem->setCheckState(breakpoints_view::KIND_COLUMN, breakpoint.enabled ? Qt::Checked : Qt::Unchecked);
+        breakpointItem->setData(breakpoints_view::KIND_COLUMN, breakpoints_view::IS_WATCHPOINT_ROLE, false);
+        breakpointItem->setData(breakpoints_view::KIND_COLUMN, breakpoints_view::INDEX_ROLE, static_cast<uint>(breakpointIndex));
+        breakpointItem->setData(breakpoints_view::KIND_COLUMN, breakpoints_view::ADDRESS_ROLE, breakpoint.address);
     }
 
     const std::vector<Watchpoint> &watchpoints = debugger.getWatchpoints();
@@ -87,15 +80,15 @@ void BreakpointsView::refresh()
         if (!label.empty()) place += QStringLiteral(" %1").arg(QString::fromStdString(label));
         QTreeWidgetItem *watchpointItem = new QTreeWidgetItem(breakpointList, {tr(KINDS[static_cast<int>(watchpoint.kind)]), place,
                                                            QString::fromStdString(watchpoint.condition.text())});
-        watchpointItem->setCheckState(KIND_COLUMN, watchpoint.enabled ? Qt::Checked : Qt::Unchecked);
-        watchpointItem->setData(KIND_COLUMN, IS_WATCHPOINT_ROLE, true);
-        watchpointItem->setData(KIND_COLUMN, INDEX_ROLE, static_cast<uint>(watchpointIndex));
-        watchpointItem->setData(KIND_COLUMN, ADDRESS_ROLE, watchpoint.start);
+        watchpointItem->setCheckState(breakpoints_view::KIND_COLUMN, watchpoint.enabled ? Qt::Checked : Qt::Unchecked);
+        watchpointItem->setData(breakpoints_view::KIND_COLUMN, breakpoints_view::IS_WATCHPOINT_ROLE, true);
+        watchpointItem->setData(breakpoints_view::KIND_COLUMN, breakpoints_view::INDEX_ROLE, static_cast<uint>(watchpointIndex));
+        watchpointItem->setData(breakpoints_view::KIND_COLUMN, breakpoints_view::ADDRESS_ROLE, watchpoint.start);
     }
 
     // Wide enough for what they hold, but they can still be resized
-    breakpointList->resizeColumnToContents(KIND_COLUMN);
-    breakpointList->resizeColumnToContents(PLACE_COLUMN);
+    breakpointList->resizeColumnToContents(breakpoints_view::KIND_COLUMN);
+    breakpointList->resizeColumnToContents(breakpoints_view::PLACE_COLUMN);
     if (selected >= 0 && selected < breakpointList->topLevelItemCount()) breakpointList->setCurrentItem(breakpointList->topLevelItem(selected));
     const bool hasSelection = breakpointList->currentItem() != nullptr;
     editButton->setEnabled(hasSelection);
@@ -122,8 +115,8 @@ void BreakpointsView::editSelected()
 {
     QTreeWidgetItem *selectedItem = breakpointList->currentItem();
     if (!selectedItem) return;
-    const bool wasWatchpoint = selectedItem->data(KIND_COLUMN, IS_WATCHPOINT_ROLE).toBool();
-    const size_t index = selectedItem->data(KIND_COLUMN, INDEX_ROLE).toUInt();
+    const bool wasWatchpoint = selectedItem->data(breakpoints_view::KIND_COLUMN, breakpoints_view::IS_WATCHPOINT_ROLE).toBool();
+    const size_t index = selectedItem->data(breakpoints_view::KIND_COLUMN, breakpoints_view::INDEX_ROLE).toUInt();
 
     BreakpointDialog dialog(debugger, this);
     if (wasWatchpoint) dialog.startWith(debugger.getWatchpoints().at(index));
@@ -150,8 +143,8 @@ void BreakpointsView::removeSelected()
 {
     QTreeWidgetItem *selectedItem = breakpointList->currentItem();
     if (!selectedItem) return;
-    const size_t index = selectedItem->data(KIND_COLUMN, INDEX_ROLE).toUInt();
-    if (selectedItem->data(KIND_COLUMN, IS_WATCHPOINT_ROLE).toBool()) debugger.removeWatchpointAt(index);
+    const size_t index = selectedItem->data(breakpoints_view::KIND_COLUMN, breakpoints_view::INDEX_ROLE).toUInt();
+    if (selectedItem->data(breakpoints_view::KIND_COLUMN, breakpoints_view::IS_WATCHPOINT_ROLE).toBool()) debugger.removeWatchpointAt(index);
     else debugger.removeBreakpointAt(index);
     changed();
 }
@@ -159,9 +152,9 @@ void BreakpointsView::removeSelected()
 // The box next to one was ticked or cleared
 void BreakpointsView::itemChanged(QTreeWidgetItem *changedItem)
 {
-    const bool enabled = changedItem->checkState(KIND_COLUMN) == Qt::Checked;
-    const size_t index = changedItem->data(KIND_COLUMN, INDEX_ROLE).toUInt();
-    if (changedItem->data(KIND_COLUMN, IS_WATCHPOINT_ROLE).toBool())
+    const bool enabled = changedItem->checkState(breakpoints_view::KIND_COLUMN) == Qt::Checked;
+    const size_t index = changedItem->data(breakpoints_view::KIND_COLUMN, breakpoints_view::INDEX_ROLE).toUInt();
+    if (changedItem->data(breakpoints_view::KIND_COLUMN, breakpoints_view::IS_WATCHPOINT_ROLE).toBool())
     {
         Watchpoint watchpoint = debugger.getWatchpoints().at(index);
         if (watchpoint.enabled == enabled) return;
@@ -189,8 +182,8 @@ void BreakpointsView::itemActivated(QTreeWidgetItem *activatedItem)
 {
     if (!listener) return;
     const uint16_t address = static_cast<uint16_t>(
-        activatedItem->data(KIND_COLUMN, ADDRESS_ROLE).toUInt());
-    const bool watchpoint = activatedItem->data(KIND_COLUMN, IS_WATCHPOINT_ROLE).toBool();
+        activatedItem->data(breakpoints_view::KIND_COLUMN, breakpoints_view::ADDRESS_ROLE).toUInt());
+    const bool watchpoint = activatedItem->data(breakpoints_view::KIND_COLUMN, breakpoints_view::IS_WATCHPOINT_ROLE).toBool();
     if (watchpoint) listener->showMemory(address);
     else listener->showCode(address);
 }

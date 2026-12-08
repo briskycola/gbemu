@@ -2,8 +2,7 @@
 #include <fstream>
 #include <sstream>
 
-// Reads hex digits. Returns false if there are none, or too many.
-static bool parseHex(const std::string &text, uint32_t limit, uint32_t &value)
+bool Symbols::parseHex(const std::string &text, uint32_t limit, uint32_t &value)
 {
     if (text.empty() || text.size() > 8) return false;
     value = 0;

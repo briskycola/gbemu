@@ -75,6 +75,74 @@ namespace sgb
     static constexpr uint8_t BORDER_PALETTE_COUNT     = 3;
     static constexpr uint8_t SNES_PALETTES            = 8;
     static constexpr uint8_t SNES_COLORS_PER_PALETTE  = 16;
+
+    // Command codes, stored in the upper 5 bits of a command's first
+    // byte. The lower 3 bits hold the number of packets it spans.
+    static constexpr uint8_t COMMAND_SHIFT    = 3;
+    static constexpr uint8_t PACKET_COUNT_MASK = 0x07;
+    static constexpr uint8_t COMMAND_PAL01    = 0x00; // Set palettes 0 and 1
+    static constexpr uint8_t COMMAND_PAL23    = 0x01; // Set palettes 2 and 3
+    static constexpr uint8_t COMMAND_PAL03    = 0x02; // Set palettes 0 and 3
+    static constexpr uint8_t COMMAND_PAL12    = 0x03; // Set palettes 1 and 2
+    static constexpr uint8_t COMMAND_ATTR_BLK  = 0x04; // Color rectangular blocks
+    static constexpr uint8_t COMMAND_ATTR_LIN  = 0x05; // Color whole rows or columns
+    static constexpr uint8_t COMMAND_ATTR_DIV  = 0x06; // Split the screen in three along a line
+    static constexpr uint8_t COMMAND_ATTR_CHR  = 0x07; // Color individual cells
+    static constexpr uint8_t COMMAND_PAL_SET   = 0x0A; // Set palettes 0-3 from system palettes
+    static constexpr uint8_t COMMAND_PAL_TRN   = 0x0B; // Transfer the 512 system palettes
+    static constexpr uint8_t COMMAND_ICON_EN   = 0x0E; // Enable or disable SGB functions
+    static constexpr uint8_t COMMAND_MLT_REQ   = 0x11; // Request multiplayer mode
+    static constexpr uint8_t COMMAND_CHR_TRN   = 0x13; // Transfer border tiles
+    static constexpr uint8_t COMMAND_PCT_TRN   = 0x14; // Transfer the border's tile map and palettes
+    static constexpr uint8_t COMMAND_ATTR_TRN  = 0x15; // Transfer the 45 attribute files
+    static constexpr uint8_t COMMAND_ATTR_SET  = 0x16; // Apply an attribute file
+    static constexpr uint8_t COMMAND_MASK_EN   = 0x17; // Freeze or blank the screen
+
+    // The game sends bits by writing the JOYP select lines
+    // (bits 4-5): both low resets, both high ends a pulse,
+    // and exactly one low sends a 1 or a 0
+    static constexpr uint8_t PULSE_RESET = 0;
+    static constexpr uint8_t PULSE_ONE   = 1;
+    static constexpr uint8_t PULSE_ZERO  = 2;
+    static constexpr uint8_t PULSE_IDLE  = 3;
+
+    // PAL_SET's flags byte and ATTR_SET's file byte
+    static constexpr uint8_t PAL_SET_FLAGS          = 9;
+    static constexpr uint8_t PAL_SET_APPLY_FILE_BIT = 7;
+    static constexpr uint8_t CANCEL_MASK_BIT        = 6;
+    static constexpr uint8_t ATTRIBUTE_FILE_MASK    = 0x3F;
+
+    // CHR_TRN bit 0 picks tiles $80-$FF instead of $00-$7F
+    static constexpr uint8_t CHR_TRN_HIGH_TILES_BIT = 0;
+
+    // Border tile map entries: bits 0-7 the tile (of the 10 bits, only 256 tiles
+    // exist), bits 10-12 the palette, bit 14 X flip and bit 15 Y flip
+    static constexpr uint16_t BORDER_TILE_MASK      = 0xFF;
+    static constexpr uint8_t BORDER_PALETTE_SHIFT   = 10;
+    static constexpr uint8_t BORDER_PALETTE_MASK    = 0x07;
+    static constexpr uint8_t BORDER_X_FLIP_BIT      = 14;
+    static constexpr uint8_t BORDER_Y_FLIP_BIT      = 15;
+
+    // ICON_EN bit 2 stops the SGB taking any more packets
+    static constexpr uint8_t ICON_EN_DISABLE_PACKETS_BIT = 2;
+
+    // MASK_EN modes
+    static constexpr uint8_t MASK_CANCEL = 0;
+    static constexpr uint8_t MASK_FREEZE = 1; // Keep showing the last frame
+    static constexpr uint8_t MASK_BLACK  = 2;
+    static constexpr uint8_t MASK_COLOR0 = 3; // Fill with palette 0's color 0
+
+    // Attribute cells cover 8x8 pixels
+    static constexpr uint8_t ATTRIBUTE_CELL_SIZE = 8;
+
+    // The longest data list that fits after a command's 2 header bytes
+    static constexpr uint8_t MAX_ATTRIBUTE_LINES   = SGB_PACKET_BYTES * SGB_MAX_PACKETS - 2;
+    static constexpr uint8_t ATTRIBUTE_BLOCK_BYTES = 6;
+    static constexpr uint8_t MAX_ATTRIBUTE_BLOCKS  = MAX_ATTRIBUTE_LINES / ATTRIBUTE_BLOCK_BYTES;
+
+    // The default palettes are shades of gray (RGB555):
+    // white, light gray, dark gray, and black
+    static constexpr std::array<uint16_t, SGB_COLORS_PER_PALETTE> DEFAULT_PALETTE = {0x7FFF, 0x56B5, 0x294A, 0x0000};
 }
 
 class SGB
