@@ -116,6 +116,7 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
         // DebuggerWindowListener: a command lets the game go on, even if
         // it was paused
         void debuggerResumed() override;
+        bool resetFromDebugger() override;
         // Shows, plays and times a frame that was run to its end
         void finishFrame(bool fastForwarding);
 

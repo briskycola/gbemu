@@ -1,10 +1,13 @@
 #pragma once
 
 #include "Debugger/Debugger.hpp"
+#include "Frontend/Assistant/AssistantSession.hpp"
+#include "Frontend/Assistant/GameControl.hpp"
 #include "Frontend/Debugger/DebuggerViewListener.hpp"
 #include <QString>
 #include <QWidget>
 
+class AssistantView;
 class BreakpointsView;
 class DisassemblyView;
 class Emulator;
@@ -25,6 +28,8 @@ class DebuggerWindowListener
         virtual ~DebuggerWindowListener() = default;
         // A command lets the game run again
         virtual void debuggerResumed() = 0;
+        // Resets the game as Emulation > Reset does, returning whether it did
+        virtual bool resetFromDebugger() = 0;
 };
 
 namespace debugger_window
@@ -52,7 +57,10 @@ namespace debugger_window
 // frameDone(), which is how stepping a frame knows where the frame ends. The debugger is only attached to the
 // emulator while this window is open or there are breakpoints, so otherwise
 // the game runs as fast as without it.
-class DebuggerWindow final : public QWidget, public DebuggerViewListener
+//
+// The Assistant tab drives the game through the same commands, as a
+// GameControl. Closing the window stops it.
+class DebuggerWindow final : public QWidget, public GameControl, public DebuggerViewListener
 {
     private:
         Debugger debugger;
@@ -72,6 +80,9 @@ class DebuggerWindow final : public QWidget, public DebuggerViewListener
         StackView *stack;
         BreakpointsView *breakpointsView;
         QLabel *status;
+        // After the debugger, which its tools use
+        AssistantSession assistant;
+        AssistantView *assistantView;
         QTimer *refreshTimer;
 
         QAction *runAction;
@@ -86,15 +97,11 @@ class DebuggerWindow final : public QWidget, public DebuggerViewListener
         QAction *loadSymbolsAction;
 
         QAction *addCommand(const QString &text, const QKeySequence &shortcut, void (DebuggerWindow::*command)());
-        // The toolbar's commands
-        void run();
-        void breakIn();
-        void stepInto();
-        void stepOver();
-        void stepOut();
-        void stepFrame();
+        // Toolbar commands that aren't GameControl's
         void runToCursor();
         void toggleBreakpointAtCursor();
+        // Asks for an address in the memory view if it has the focus,
+        // otherwise in the disassembly
         void goToAddress();
         void chooseSymbolFile();
         // Lets the game run after a command
@@ -103,8 +110,6 @@ class DebuggerWindow final : public QWidget, public DebuggerViewListener
         void updateAttachment();
         void updateActions();
         void refreshPanes();
-        // A breakpoint or watchpoint was added, changed or removed
-        void breakpointsChanged() override;
         // Loads game.sym next to game.gb, the first time a ROM is debugged
         void loadSymbolsFor(const QString &romPath);
         void loadSymbols(const QString &path);
@@ -132,6 +137,26 @@ class DebuggerWindow final : public QWidget, public DebuggerViewListener
 
         // Who runs the game, and is told when a command lets it go on
         void setListener(DebuggerWindowListener *newListener) { listener = newListener; }
+        void setAssistantSettings(const ChatSettings &settings);
+        // The link cable is in use, so the assistant is off
+        void setLinked(bool linked);
+
+        // GameControl, and the toolbar's commands
+        Emulator *currentEmulator() override { return emulator; }
+        Debugger &currentDebugger() override { return debugger; }
+        bool isPausedInDebugger() const override { return paused; }
+        QString pauseDescription() const override;
+        void breakIn() override;
+        void run() override;
+        void stepInto() override;
+        void stepOver() override;
+        void stepOut() override;
+        void stepFrame() override;
+        void runTo(uint16_t address) override;
+        bool resetGame() override;
+        // A breakpoint or watchpoint was added, changed or removed
+        void breakpointsChanged() override;
+        void stateChanged() override;
 
         // DebuggerViewListener: keeps the panes in step with each other
         void registersEdited() override;

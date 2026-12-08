@@ -87,6 +87,7 @@ bool MainWindow::applySettings(const Settings &newSettings)
     if (resized) resizeToScale(settings.windowScale);
     if (newAudioDevice) setUpAudioOutput();
     else applyVolume();
+    debuggerWindow->setAssistantSettings(settings.assistant);
 
     if (restart && offerRestartOnApply) offerRestart();
     return true;
@@ -177,6 +178,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(serialAction, &QAction::triggered, this, &MainWindow::showSerialWindow);
     debuggerWindow = new DebuggerWindow(this);
     debuggerWindow->setListener(this);
+    debuggerWindow->setAssistantSettings(settings.assistant);
     QAction *debuggerAction = viewMenu->addAction(tr("&Debugger"));
     debuggerAction->setShortcut(Qt::Key_F12);
     connect(debuggerAction, &QAction::triggered, this, &MainWindow::showDebuggerWindow);
@@ -307,6 +309,11 @@ void MainWindow::debuggerResumed()
 {
     if (pauseAction->isChecked()) pauseAction->setChecked(false);
     updateWindowTitle();
+}
+
+bool MainWindow::resetFromDebugger()
+{
+    return resetGame();
 }
 
 MainWindow::~MainWindow()
@@ -752,6 +759,8 @@ void MainWindow::linkStateChanged(const QString &message)
 void MainWindow::updateLinkMenu()
 {
     const bool unplugged = link->currentState() == LinkState::Unplugged;
+    // Waiting for a player counts: one could connect at any moment
+    debuggerWindow->setLinked(!unplugged);
     hostAction->setEnabled(unplugged);
     joinAction->setEnabled(unplugged);
     unplugAction->setEnabled(!unplugged);
