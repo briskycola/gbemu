@@ -4,6 +4,11 @@
 #include "Core/Video/Color.hpp"
 #include <vector>
 
+namespace frame_buffer
+{
+    static constexpr uint32_t RGB_MASK = 0xFFFFFF; // Drops any alpha bits
+}
+
 // A picture: each pixel's 24-bit RGB color, and the gray shade it shows.
 // On the original Game Boy the color is the shade's gray. On the Super Game
 // Boy, and on the Game Boy Color running a Game Boy game, the shade picks a

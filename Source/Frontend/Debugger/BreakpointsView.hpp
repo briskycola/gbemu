@@ -5,6 +5,16 @@
 #include <functional>
 #include <utility>
 
+namespace breakpoints_view
+{
+    // What a row of the list is
+    static constexpr int IS_WATCHPOINT_ROLE = Qt::UserRole;
+    static constexpr int INDEX_ROLE         = Qt::UserRole + 1;
+    static constexpr int ADDRESS_ROLE       = Qt::UserRole + 2;
+
+    enum Column { KIND_COLUMN, PLACE_COLUMN, CONDITION_COLUMN, COLUMN_COUNT };
+}
+
 class Debugger;
 class QPushButton;
 class QTreeWidget;

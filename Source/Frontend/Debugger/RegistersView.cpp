@@ -11,8 +11,8 @@
 RegistersView::RegistersView(QWidget *parent) : QWidget(parent)
 {
     const QFont fixed = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-    static const char *const WORD_NAMES[registers_view::WORD_COUNT] = {"AF", "BC", "DE", "HL", "SP", "PC"};
-    static const char *const FLAG_NAMES[registers_view::FLAG_COUNT] = {"Z", "N", "H", "C"};
+    static const std::array<const char *, registers_view::WORD_COUNT> WORD_NAMES = {"AF", "BC", "DE", "HL", "SP", "PC"};
+    static const std::array<const char *, registers_view::FLAG_COUNT> FLAG_NAMES = {"Z", "N", "H", "C"};
 
     QGridLayout *wordGrid = new QGridLayout;
     for (int i = 0; i < registers_view::WORD_COUNT; i++)
@@ -97,7 +97,7 @@ void RegistersView::refresh()
     }
 
     const CPUState state = emulator->getCPUState();
-    const uint16_t values[registers_view::WORD_COUNT] =
+    const std::array<uint16_t, registers_view::WORD_COUNT> values =
     {
         static_cast<uint16_t>(state.a << 8 | state.f), static_cast<uint16_t>(state.b << 8 | state.c),
         static_cast<uint16_t>(state.d << 8 | state.e), static_cast<uint16_t>(state.h << 8 | state.l),
@@ -121,7 +121,7 @@ void RegistersView::refresh()
 void RegistersView::applyWords()
 {
     if (!emulator || words[0]->isReadOnly()) return;
-    uint16_t values[registers_view::WORD_COUNT] = {};
+    std::array<uint16_t, registers_view::WORD_COUNT> values{};
     for (int i = 0; i < registers_view::WORD_COUNT; i++)
     {
         // A half-typed value is left as it was

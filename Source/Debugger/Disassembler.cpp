@@ -1,19 +1,7 @@
 #include "Debugger/Disassembler.hpp"
 #include <cstdio>
 
-// Each opcode's text. Operands are filled in from the bytes after it:
-//   {b}  an 8-bit value              $42
-//   {w}  a 16-bit value              $C000
-//   {a}  a 16-bit address            $C000, or its label
-//   {r}  where a relative jump goes  $0150, or its label
-//   {h}  an LDH address              [$FF44], or [its label]
-//   {s}  a signed 8-bit value        $05 or -$03
-//   {o}  the same, as an offset      +$05 or -$03
-// nullptr marks the 11 opcodes the CPU doesn't have, and $CB is the
-// prefix of the second table.
-// https://gbdev.io/pandocs/CPU_Instruction_Set.html
-// https://gbdev.io/gb-opcodes/optables/
-static const char *const OPCODES[256] =
+const std::array<const char *, 256> Disassembler::OPCODES =
 {
     /* 00 */ "nop", "ld bc, {w}", "ld [bc], a", "inc bc", "inc b", "dec b", "ld b, {b}", "rlca",
     /* 08 */ "ld [{a}], sp", "add hl, bc", "ld a, [bc]", "dec bc", "inc c", "dec c", "ld c, {b}", "rrca",
@@ -49,34 +37,31 @@ static const char *const OPCODES[256] =
     /* F8 */ "ld hl, sp{o}", "ld sp, hl", "ld a, [{a}]", "ei", nullptr, nullptr, "cp {b}", "rst $38",
 };
 
-// The $CB table is regular: an operation in the top bits, a register in
-// the low 3
-static const char *const CB_REGISTERS[8] = {"b", "c", "d", "e", "h", "l", "[hl]", "a"};
-static const char *const CB_SHIFTS[8] = {"rlc", "rrc", "rl", "rr", "sla", "sra", "swap", "srl"};
-static const char *const CB_BIT_OPERATIONS[4] = {"", "bit", "res", "set"};
+const std::array<const char *, 8> Disassembler::CB_REGISTERS = {"b", "c", "d", "e", "h", "l", "[hl]", "a"};
+const std::array<const char *, 8> Disassembler::CB_SHIFTS = {"rlc", "rrc", "rl", "rr", "sla", "sra", "swap", "srl"};
+const std::array<const char *, 4> Disassembler::CB_BIT_OPERATIONS = {"", "bit", "res", "set"};
 
-static std::string hexByte(uint8_t value)
+std::string Disassembler::hexByte(uint8_t value)
 {
-    char text[4];
-    std::snprintf(text, sizeof(text), "$%02X", value);
-    return text;
+    std::array<char, 4> text{};
+    std::snprintf(text.data(), text.size(), "$%02X", value);
+    return text.data();
 }
 
-static std::string hexWord(uint16_t value)
+std::string Disassembler::hexWord(uint16_t value)
 {
-    char text[6];
-    std::snprintf(text, sizeof(text), "$%04X", value);
-    return text;
+    std::array<char, 6> text{};
+    std::snprintf(text.data(), text.size(), "$%04X", value);
+    return text.data();
 }
 
-static std::string signedByte(int8_t value)
+std::string Disassembler::signedByte(int8_t value)
 {
     const uint8_t magnitude = static_cast<uint8_t>(value < 0 ? -value : value);
     return (value < 0 ? "-" : "") + hexByte(magnitude);
 }
 
-// An address as its label, if it has one
-static std::string addressText(uint16_t address, const Disassembler::Labeler &labeler)
+std::string Disassembler::addressText(uint16_t address, const Disassembler::Labeler &labeler)
 {
     if (labeler)
     {
@@ -86,7 +71,7 @@ static std::string addressText(uint16_t address, const Disassembler::Labeler &la
     return hexWord(address);
 }
 
-static std::string cbText(uint8_t opcode)
+std::string Disassembler::cbText(uint8_t opcode)
 {
     const char *reg = CB_REGISTERS[opcode & 0x07];
     const uint8_t group = opcode >> 6;

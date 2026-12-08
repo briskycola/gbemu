@@ -10,6 +10,7 @@
 
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -41,6 +42,15 @@ class BreakCondition
                 Operation operation;
                 uint32_t value; // The number, or which register
         };
+
+        // The names a condition can use, and what Step::value is for each
+        enum Name : uint32_t
+        {
+            A, F, B, C, D, E, H, L, AF, BC, DE, HL, SP, PC,
+            ZF, NF, HF, CF, IME, VALUE, ADDRESS,
+            NAME_COUNT,
+        };
+        static const std::array<const char *, NAME_COUNT> NAMES;
 
         std::vector<Step> steps;
         std::string source;

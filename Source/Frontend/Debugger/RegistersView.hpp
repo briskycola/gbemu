@@ -24,8 +24,8 @@ namespace registers_view
     // I/O registers worth seeing at a glance
     // https://gbdev.io/pandocs/Hardware_Reg_List.html
     static constexpr int IO_COUNT = 5;
-    static constexpr uint16_t IO_ADDRESSES[IO_COUNT] = {0xFF40, 0xFF41, 0xFF44, 0xFFFF, 0xFF0F};
-    static constexpr const char *IO_NAMES[IO_COUNT] = {"LCDC", "STAT", "LY", "IE", "IF"};
+    static constexpr std::array<uint16_t, IO_COUNT> IO_ADDRESSES = {0xFF40, 0xFF41, 0xFF44, 0xFFFF, 0xFF0F};
+    static constexpr std::array<const char *, IO_COUNT> IO_NAMES = {"LCDC", "STAT", "LY", "IE", "IF"};
 }
 
 // The registers pane: the CPU's register pairs, flags and IME, which can be

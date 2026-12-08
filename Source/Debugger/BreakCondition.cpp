@@ -1,25 +1,19 @@
 #include "Debugger/BreakCondition.hpp"
 #include "Core/Emulator.hpp"
+#include <array>
 #include <cctype>
-
-// The names a condition can use, and what Step::value is for each
-enum Name : uint32_t
-{
-    A, F, B, C, D, E, H, L, AF, BC, DE, HL, SP, PC,
-    ZF, NF, HF, CF, IME, VALUE, ADDRESS,
-    NAME_COUNT,
-};
-static const char *const NAMES[NAME_COUNT] =
-{
-    "a", "f", "b", "c", "d", "e", "h", "l", "af", "bc", "de", "hl", "sp", "pc",
-    "zf", "nf", "hf", "cf", "ime", "value", "address",
-};
 
 // Recursive descent, from the loosest operator to the tightest:
 //   or         := and ('||' and)*
 //   and        := comparison ('&&' comparison)*
 //   comparison := operand (('==' | '=' | '!=' | '<' | '<=' | '>' | '>=') operand)?
 //   operand    := '!' operand | '(' or ')' | '[' or ']' | number | name
+const std::array<const char *, BreakCondition::NAME_COUNT> BreakCondition::NAMES =
+{
+    "a", "f", "b", "c", "d", "e", "h", "l", "af", "bc", "de", "hl", "sp", "pc",
+    "zf", "nf", "hf", "cf", "ime", "value", "address",
+};
+
 class BreakConditionParser
 {
     private:
@@ -85,10 +79,10 @@ class BreakConditionParser
             while (position < text.size() && std::isalpha(static_cast<unsigned char>(text[position]))) position++;
             std::string name = text.substr(start, position - start);
             for (char &character : name) character = static_cast<char>(std::tolower(static_cast<unsigned char>(character)));
-            for (uint32_t i = 0; i < NAME_COUNT; i++)
+            for (uint32_t i = 0; i < BreakCondition::NAME_COUNT; i++)
             {
-                if (name != NAMES[i]) continue;
-                if ((i == VALUE || i == ADDRESS) && !allowAccess)
+                if (name != BreakCondition::NAMES[i]) continue;
+                if ((i == BreakCondition::VALUE || i == BreakCondition::ADDRESS) && !allowAccess)
                     return fail("\"" + name + "\" can only be used by a watchpoint");
                 emit(BreakCondition::Operation::Register, i);
                 return true;
@@ -127,14 +121,14 @@ class BreakConditionParser
         {
             if (!parseOperand()) return false;
             // Longer symbols first, so "<=" isn't read as "<"
-            static const char *const SYMBOLS[] = {"==", "!=", "<=", ">=", "<", ">", "="};
-            static const BreakCondition::Operation OPERATIONS[] =
+            static const std::array<const char *, 7> SYMBOLS = {"==", "!=", "<=", ">=", "<", ">", "="};
+            static const std::array<BreakCondition::Operation, 7> OPERATIONS =
             {
                 BreakCondition::Operation::Equal, BreakCondition::Operation::NotEqual, BreakCondition::Operation::LessEqual,
                 BreakCondition::Operation::GreaterEqual, BreakCondition::Operation::Less, BreakCondition::Operation::Greater,
                 BreakCondition::Operation::Equal,
             };
-            for (size_t i = 0; i < sizeof(SYMBOLS) / sizeof(SYMBOLS[0]); i++)
+            for (size_t i = 0; i < SYMBOLS.size(); i++)
             {
                 if (!take(SYMBOLS[i])) continue;
                 if (!parseOperand()) return false;

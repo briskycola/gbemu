@@ -1,8 +1,6 @@
 #include "Core/Video/FrameBuffer.hpp"
 #include <algorithm>
 
-constexpr uint32_t RGB_MASK = 0xFFFFFF; // Drops any alpha bits
-
 FrameBuffer::FrameBuffer(uint32_t width, uint32_t height) :
     width(width),
     height(height),
@@ -19,7 +17,7 @@ void FrameBuffer::setPixel(uint32_t x, uint32_t y, Shade shade, uint32_t rgb)
 {
     if (x >= width || y >= height) return;
     shades[pixelIndex(x, y)] = shade;
-    colors[pixelIndex(x, y)] = rgb & RGB_MASK;
+    colors[pixelIndex(x, y)] = rgb & frame_buffer::RGB_MASK;
 }
 
 void FrameBuffer::setPixelRGB(uint32_t x, uint32_t y, uint32_t rgb)

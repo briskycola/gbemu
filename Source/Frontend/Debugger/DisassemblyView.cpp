@@ -12,6 +12,7 @@
 #include <QScrollBar>
 #include <QWheelEvent>
 #include <algorithm>
+#include <array>
 
 DisassemblyView::DisassemblyView(Debugger &debugger, QWidget *parent) :
     QAbstractScrollArea(parent),
@@ -251,7 +252,7 @@ void DisassemblyView::paintEvent(QPaintEvent *)
             // An arrow pointing at the instruction
             const int arrowTop = rowRect.top() + height / 5;
             const int arrowBottom = rowRect.bottom() - height / 5;
-            const QPoint arrow[3] =
+            const std::array<QPoint, 3> arrow =
             {
                 QPoint(width * 3 / 2, arrowTop),
                 QPoint(width * 3 / 2, arrowBottom),
@@ -259,7 +260,7 @@ void DisassemblyView::paintEvent(QPaintEvent *)
             };
             painter.setPen(Qt::NoPen);
             painter.setBrush(textColor);
-            painter.drawPolygon(arrow, 3);
+            painter.drawPolygon(arrow.data(), static_cast<int>(arrow.size()));
             painter.setBrush(Qt::NoBrush);
         }
         painter.setPen(textColor);
