@@ -1,4 +1,5 @@
 #include "Core/Video/FrameBuffer.hpp"
+#include "Core/Common/StateArchive.hpp"
 #include <algorithm>
 
 FrameBuffer::FrameBuffer(uint32_t width, uint32_t height) :
@@ -44,4 +45,10 @@ void FrameBuffer::reset()
 {
     std::fill(shades.begin(), shades.end(), Shade::White);
     std::fill(colors.begin(), colors.end(), shadeToRGB(Shade::White));
+}
+
+void FrameBuffer::serialize(StateArchive &archive)
+{
+    archive.value(shades);
+    archive.value(colors);
 }

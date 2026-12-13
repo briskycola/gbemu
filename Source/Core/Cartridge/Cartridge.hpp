@@ -6,6 +6,8 @@
 #include <vector>
 #include <memory>
 
+class StateArchive;
+
 // This file will be used to get
 // the actual data from the cartridge,
 // not the metadata.
@@ -180,6 +182,14 @@ class Cartridge
         bool supportsSGB() const;
         // What the cartridge header says about the game and its hardware
         const CartridgeInfo &info() const { return *cartridgeInfo; }
+
+        // A checksum of the whole ROM (32-bit FNV-1a), which tells games apart
+        // even where their headers are alike
+        uint32_t romChecksum() const;
+
+        // Saves or loads the RAM and the controller's registers. Each
+        // controller adds its own after the RAM.
+        virtual void serialize(StateArchive &archive);
 };
 
 class MBC2 : public Cartridge
@@ -196,6 +206,7 @@ class MBC2 : public Cartridge
         void write(const Address &address, uint8_t value) override;
         uint32_t mappedROMBank(uint16_t address) const override;
         const std::vector<uint8_t>& getCartridgeRAM() const override;
+        void serialize(StateArchive &archive) override;
 };
 
 // The ram parameter is optional since not all
@@ -236,6 +247,7 @@ class MBC1 : public Cartridge
         uint8_t read(const Address &address) const override;
         void write(const Address &address, uint8_t value) override;
         uint32_t mappedROMBank(uint16_t address) const override;
+        void serialize(StateArchive &archive) override;
 };
 
 // https://gbdev.io/pandocs/MBC3.html
@@ -252,6 +264,8 @@ class MBC3 : public Cartridge
                 uint8_t hours = 0;
                 uint8_t daysLow = 0;
                 uint8_t daysHigh = 0;
+
+                void serialize(StateArchive &archive);
         };
 
         uint8_t romBank = 1;
@@ -287,6 +301,8 @@ class MBC3 : public Cartridge
         void write(const Address &address, uint8_t value) override;
         uint32_t mappedROMBank(uint16_t address) const override;
         void tick(uint32_t clocks) override;
+        // The clock is saved as it was, not moved on by the time until loading
+        void serialize(StateArchive &archive) override;
 };
 
 // https://gbdev.io/pandocs/MBC5.html
@@ -304,4 +320,5 @@ class MBC5 : public Cartridge
         uint8_t read(const Address &address) const override;
         void write(const Address &address, uint8_t value) override;
         uint32_t mappedROMBank(uint16_t address) const override;
+        void serialize(StateArchive &archive) override;
 };

@@ -51,6 +51,10 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
         DebuggerWindow *debuggerWindow;
         QAction *fullScreenAction;
         QAction *pauseAction;
+        QAction *saveStateAction;
+        QAction *loadStateAction;
+        QAction *saveStateAsAction;
+        QAction *loadStateFromAction;
         QTimer *timer;
         std::unique_ptr<QAudioSink> audioSink;
         QMediaDevices *mediaDevices = nullptr;
@@ -80,6 +84,18 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
         static bool fileExists(const std::string &filename);
         static void saveBatteryState(Emulator *emulator, const std::string &filename);
         static std::vector<uint8_t> loadBatterySave(const std::string &filename);
+
+        // Save states: the game's own (the ROM's name with .savestate), or
+        // any file chosen in a dialog
+        static QString getSaveStateFilename(const std::string &romPath);
+        void setUpSaveStates(QMenu *menu);
+        void updateSaveStateActions();
+        // Whether the game can be saved or loaded now. Says why not on the screen.
+        bool canUseSaveStates();
+        void saveStateTo(const QString &filename);
+        void loadStateFrom(const QString &filename);
+        void saveStateAsDialog();
+        void loadStateFromDialog();
 
         QAudioDevice chosenAudioDevice() const;
         void applyVolume();
@@ -117,6 +133,9 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
         // it was paused
         void debuggerResumed() override;
         bool resetFromDebugger() override;
+        // Emulation > Save State and Load State, with the game's own file
+        void saveGameState();
+        void loadGameState();
         // Shows, plays and times a frame that was run to its end
         void finishFrame(bool fastForwarding);
 

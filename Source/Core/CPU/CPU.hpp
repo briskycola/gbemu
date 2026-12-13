@@ -61,6 +61,7 @@ namespace cpu
 }
 
 class Emulator;
+class StateArchive;
 
 enum class Condition
 {
@@ -425,6 +426,10 @@ class CPU
 
         CPUState getState() const;
         void setState(const CPUState &state);
+
+        // Saves or loads the registers and the CPU's state. Loading forgets
+        // a pause for the debugger.
+        void serialize(StateArchive &archive);
 
         // Returns how many cycles of the last tick() were already advanced
         // by bus accesses, and resets the count

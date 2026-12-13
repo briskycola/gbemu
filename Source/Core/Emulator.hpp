@@ -10,7 +10,19 @@
 #include "Core/Audio/APU.hpp"
 #include "Core/SGB/SGB.hpp"
 #include "Core/Debug/DebugHooks.hpp"
+#include <array>
 #include <memory>
+
+class StateArchive;
+
+// A save state file is MAGIC, the VERSION of the format, a checksum of the
+// ROM, the console, and then the console's parts, each as its serialize()
+// lists it. A change to any of them makes a new VERSION.
+namespace savestate
+{
+    static constexpr std::array<uint8_t, 8> MAGIC = {'b', 'i', 't', 'r', 'e', 'x', 'S', 'S'};
+    static constexpr uint32_t VERSION = 1;
+}
 
 // Which console to emulate. Automatic runs Game Boy Color games as a Game Boy
 // Color, Super Game Boy games on a Super Game Boy and everything else as a
@@ -121,6 +133,14 @@ class Emulator
 
         // The PPU finished a frame: passes it on to the listener
         void frameFinished(const FrameBuffer &frame);
+
+        // The console the game is running on
+        Console runningConsole() const;
+        // Saves or loads the save state's header. Loading throws
+        // std::runtime_error if the state isn't for this game and console.
+        void serializeHeader(StateArchive &archive);
+        // Saves or loads everything after the header
+        void serializeConsole(StateArchive &archive);
     public:
         // Runs the boot ROM of console() first: the Game Boy Color one is 2304
         // bytes, the Game Boy and Super Game Boy ones 256. Throws if the boot ROM
@@ -179,4 +199,19 @@ class Emulator
 
         void buttonPressed(GBButton button);
         void buttonReleased(GBButton button);
+
+        // Whether runFrame() stopped in the middle of a frame, for the link
+        // cable or the debugger. Save states are only made between frames.
+        bool inFrame() const { return frameInProgress; }
+        // A save state of this moment, which loadState() goes back to. Throws
+        // std::logic_error in the middle of a frame.
+        std::vector<uint8_t> saveState();
+        // Goes back to a save state. Throws std::runtime_error if it is from
+        // another game or console, or damaged, and the game carries on as it
+        // was. The buttons held stay held. Throws std::logic_error in the
+        // middle of a frame.
+        void loadState(const std::vector<uint8_t> &state);
+        // The last frame drawn, as the screen shows it (with the Super Game
+        // Boy's border, if it has one)
+        const FrameBuffer &currentFrame();
 };

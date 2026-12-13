@@ -1,5 +1,6 @@
 #include "Core/IO/Serial.hpp"
 #include "Core/Common/Common.hpp"
+#include "Core/Common/StateArchive.hpp"
 #include "Core/Emulator.hpp"
 #include "Core/IO/LinkCable.hpp"
 
@@ -7,6 +8,12 @@ SerialDelivery::SerialDelivery(uint64_t time, uint8_t byte) :
     time(time),
     byte(byte)
 {}
+
+void SerialDelivery::serialize(StateArchive &archive)
+{
+    archive.value(time);
+    archive.value(byte);
+}
 
 Serial::Serial(Emulator &emulator) :
     emulator(emulator)
@@ -65,6 +72,16 @@ std::vector<uint8_t> Serial::takeSentBytes()
     std::vector<uint8_t> bytes;
     bytes.swap(sentBytes);
     return bytes;
+}
+
+void Serial::serialize(StateArchive &archive)
+{
+    archive.value(serialData);
+    archive.value(control);
+    archive.value(bitsRemaining);
+    archive.value(receivedByte);
+    archive.value(deliveryPending);
+    archive.value(delivery);
 }
 
 // SC bit 0: 1 is the internal clock (master), 0 the external (slave)

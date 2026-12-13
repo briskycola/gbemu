@@ -1,5 +1,6 @@
 #include "Core/IO/Timer.hpp"
 #include "Core/Common/Common.hpp"
+#include "Core/Common/StateArchive.hpp"
 #include "Core/Emulator.hpp"
 #include "Core/CPU/CPU.hpp"
 #include <algorithm>
@@ -206,4 +207,15 @@ void Timer::tickAhead(uint32_t cycles)
     const EdgeMasks masks = edgeMasks();
     for (uint32_t cycle = 0; cycle < cycles; cycle++) step(masks);
     clocksAhead = cycles;
+}
+
+void Timer::serialize(StateArchive &archive)
+{
+    archive.value(dividerCounter);
+    archive.value(timerCounter);
+    archive.value(timerModulo);
+    archive.value(timerControl);
+    archive.value(reloadDelay);
+    archive.value(reloadedThisCycle);
+    archive.value(clocksAhead);
 }

@@ -6,6 +6,8 @@
 #include "Core/Memory/IORegisters.hpp"
 #include "Core/Common/Common.hpp"
 
+class StateArchive;
+
 // Audio is generated at this rate (samples per second, per channel)
 namespace apu
 {
@@ -144,6 +146,8 @@ class APU
                 bool enabled = false;
                 uint16_t length = 0;
                 bool lengthEnabled = false;
+
+                void serialize(StateArchive &archive);
         };
 
         // A channel with a volume envelope (CH1, CH2 and CH4)
@@ -157,6 +161,8 @@ class APU
                 uint8_t envelopeTimer = 0;
                 bool envelopeIncrease = false;
                 bool envelopeRunning = false; // Stops once the volume reaches 0 or 15
+
+                void serialize(StateArchive &archive);
         };
 
         class SquareChannel : public EnvelopeChannel
@@ -166,6 +172,8 @@ class APU
                 uint32_t timer = 0;
                 uint8_t dutyPosition = 0;
                 bool firstStepSilent = true; // Until the first duty step after power-on
+
+                void serialize(StateArchive &archive);
         };
 
         class WaveChannel : public LengthChannel
@@ -176,6 +184,8 @@ class APU
                 uint8_t position = 0;
                 uint32_t cyclesSinceRead = UINT32_MAX; // Clocks since it last read wave RAM
                 uint8_t sampleBuffer = 0; // The last sample read, which is what plays
+
+                void serialize(StateArchive &archive);
         };
 
         class NoiseChannel : public EnvelopeChannel
@@ -183,6 +193,8 @@ class APU
             public:
                 uint32_t timer = 0;
                 uint16_t lfsr = 0;
+
+                void serialize(StateArchive &archive);
         };
 
         // Raw values of every register from NR10 to the end of wave RAM
@@ -253,6 +265,10 @@ class APU
         uint8_t read(uint16_t address) const;
         void write(uint16_t address, uint8_t value);
         std::vector<int16_t> takeSamples();
+
+        // Saves or loads the registers, the channels and the output filters.
+        // Loading drops the samples not yet taken.
+        void serialize(StateArchive &archive);
 
         // The current digital output (0-15) of channels 1 and 2 (PCM12) or 3 and
         // 4 (PCM34): the first in the low nibble, the second in the high nibble

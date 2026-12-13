@@ -101,6 +101,7 @@ enum class OAMCorruption : uint8_t
 };
 
 class Emulator;
+class StateArchive;
 
 class MMU
 {
@@ -157,4 +158,7 @@ class MMU
         void tickOAMDMA(uint32_t mCycles);
         uint32_t hblankDMA(); // Returns CPU M-cycles consumed by the DMA transfer
         void loadBootROM(const std::vector<uint8_t> &rom);
+        // Saves or loads RAM, DMA and the registers the MMU keeps. The boot
+        // ROM isn't saved: it comes from the user's own file.
+        void serialize(StateArchive &archive);
 };

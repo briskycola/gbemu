@@ -2,6 +2,7 @@
 #include "Core/Video/Color.hpp"
 #include "Core/Emulator.hpp"
 #include "Core/Common/Common.hpp"
+#include "Core/Common/StateArchive.hpp"
 #include "Core/Memory/IORegisters.hpp"
 #include <stdexcept>
 #include <algorithm>
@@ -1153,4 +1154,121 @@ void PPU::draw()
         }
     }
     emulator.frameFinished(buffer);
+}
+
+void FifoPixel::serialize(StateArchive &archive)
+{
+    archive.value(colorIndex);
+    archive.value(palette);
+    archive.value(bgPriority);
+    archive.value(oamIndex);
+}
+
+void PPU::LCDPixel::serialize(StateArchive &archive)
+{
+    archive.value(backgroundPixel);
+    archive.value(object);
+    archive.value(screenX);
+    archive.value(dotsLeft);
+}
+
+void PPU::serialize(StateArchive &archive)
+{
+    archive.value(buffer);
+    archive.value(videoRAM);
+    archive.value(currentMode);
+    archive.value(cycleCounter);
+    archive.value(lineLength);
+    archive.value(mode3Start);
+    archive.value(hblankLength);
+    archive.value(statModeDelay);
+    archive.value(lyCompareDelay);
+    archive.value(screenEnableDelay);
+    archive.value(dotsAhead);
+    archive.value(vramBank);
+    archive.value(objectPriorityMode);
+    archive.value(bgColorPalettes);
+    archive.value(objColorPalettes);
+
+    archive.value(bgFifo);
+    archive.value(bgFifoHead);
+    archive.value(bgFifoSize);
+    archive.value(objFifo);
+    archive.value(objFifoSize);
+    archive.value(fetchStep);
+    archive.value(fetchStepDots);
+    archive.value(firstFetch);
+    archive.value(fetcherStarting);
+    archive.value(fetcherIdleDots);
+    archive.value(fetchingWindow);
+    archive.value(fetcherX);
+    archive.value(fetchAddress);
+    archive.value(fetchedTile);
+    archive.value(fetchedAttributes);
+    archive.value(fetchedLow);
+    archive.value(fetchedHigh);
+    archive.value(mode3Dots);
+    archive.value(pixelX);
+    archive.value(fineScrollShifted);
+    archive.value(fineScrollDone);
+    archive.value(windowPixelsToShift);
+    archive.value(windowPixelsToDrop);
+    archive.value(windowStartX);
+    archive.value(windowStartWX);
+    archive.value(insertBlankPixel);
+    archive.value(windowFromLineStart);
+    archive.value(nextLineWindowRow);
+    archive.value(objectStall);
+    archive.value(fetchingObject);
+    archive.value(lcdPipeline);
+    archive.value(lcdPipelineHead);
+    archive.value(lcdPipelineSize);
+
+    // The palette in its glitched dot, by which one it is
+    enum class GlitchedPalette : uint8_t { None, Background, Object0, Object1 };
+    GlitchedPalette glitched = GlitchedPalette::None;
+    if (glitchedPalette == &bgPalette) glitched = GlitchedPalette::Background;
+    else if (glitchedPalette == &spritePalette0) glitched = GlitchedPalette::Object0;
+    else if (glitchedPalette == &spritePalette1) glitched = GlitchedPalette::Object1;
+    archive.value(glitched);
+    switch (glitched)
+    {
+        case GlitchedPalette::None: glitchedPalette = nullptr; break;
+        case GlitchedPalette::Background: glitchedPalette = &bgPalette; break;
+        case GlitchedPalette::Object0: glitchedPalette = &spritePalette0; break;
+        case GlitchedPalette::Object1: glitchedPalette = &spritePalette1; break;
+    }
+    archive.value(glitchedPaletteValue);
+    archive.value(paletteGlitchDots);
+
+    archive.value(outputControl);
+    archive.value(pendingOutputControl);
+    archive.value(outputControlDots);
+    archive.value(lineObjects);
+    archive.value(lineObjectCount);
+    archive.value(nextLineObject);
+    archive.value(tilesWaitedFor);
+    archive.value(tilesWaitedForCount);
+    archive.value(windowLine);
+    archive.value(windowRow);
+    archive.value(windowYTriggered);
+    archive.value(irq48Signal);
+    archive.value(line144OAMPulse);
+    archive.value(lateInterruptDelay);
+    archive.value(ly153EarlyZero);
+    archive.value(vblankLine);
+
+    archive.value(controlByte);
+    archive.value(lcdControl);
+    archive.value(lcdStatus);
+    archive.value(scrollX);
+    archive.value(scrollY);
+    archive.value(line);
+    archive.value(lyCompare);
+    archive.value(windowX);
+    archive.value(windowY);
+    archive.value(bgPalette);
+    archive.value(spritePalette0);
+    archive.value(spritePalette1);
+    archive.value(dmaTransfer);
 }

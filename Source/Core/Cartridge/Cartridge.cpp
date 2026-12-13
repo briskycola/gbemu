@@ -2,6 +2,7 @@
 #include "Core/Common/Address.hpp"
 #include "Core/Cartridge/CartridgeMetadata.hpp"
 #include "Core/Common/File.hpp"
+#include "Core/Common/StateArchive.hpp"
 #include "Core/Memory/MMU.hpp"
 #include "Core/Memory/IORegisters.hpp"
 #include <algorithm>
@@ -41,6 +42,72 @@ std::vector<uint8_t> Cartridge::saveData() const
     const std::vector<uint8_t> extra = saveExtra();
     saveBytes.insert(saveBytes.end(), extra.begin(), extra.end());
     return saveBytes;
+}
+
+// http://www.isthe.com/chongo/tech/comp/fnv/index.html#FNV-1a
+uint32_t Cartridge::romChecksum() const
+{
+    static constexpr uint32_t FNV_OFFSET_BASIS = 2166136261u;
+    static constexpr uint32_t FNV_PRIME = 16777619u;
+    uint32_t hash = FNV_OFFSET_BASIS;
+    for (const uint8_t byte : rom)
+    {
+        hash ^= byte;
+        hash *= FNV_PRIME;
+    }
+    return hash;
+}
+
+void Cartridge::serialize(StateArchive &archive)
+{
+    archive.value(ram);
+}
+
+void MBC1::serialize(StateArchive &archive)
+{
+    Cartridge::serialize(archive);
+    archive.value(romBankRegister);
+    archive.value(bank2Register);
+    archive.value(ramEnabled);
+    archive.value(bankingMode);
+}
+
+void MBC2::serialize(StateArchive &archive)
+{
+    Cartridge::serialize(archive);
+    archive.value(romBank);
+    archive.value(ramEnabled);
+    archive.value(nibbleRAM);
+}
+
+void MBC3::Clock::serialize(StateArchive &archive)
+{
+    archive.value(seconds);
+    archive.value(minutes);
+    archive.value(hours);
+    archive.value(daysLow);
+    archive.value(daysHigh);
+}
+
+void MBC3::serialize(StateArchive &archive)
+{
+    Cartridge::serialize(archive);
+    archive.value(romBank);
+    archive.value(bankSelect);
+    archive.value(ramEnabled);
+    archive.value(clock);
+    archive.value(latched);
+    archive.value(lastLatchWrite);
+    archive.value(clocksIntoSecond);
+}
+
+void MBC5::serialize(StateArchive &archive)
+{
+    Cartridge::serialize(archive);
+    archive.value(romBank);
+    archive.value(ramBank);
+    archive.value(ramEnabled);
+    archive.value(rumbleOn);
 }
 
 NoMBC::NoMBC(std::vector<uint8_t> rom, const std::vector<uint8_t> &ram,

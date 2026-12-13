@@ -4,6 +4,8 @@
 #include "Core/Video/Color.hpp"
 #include <vector>
 
+class StateArchive;
+
 namespace frame_buffer
 {
     static constexpr uint32_t RGB_MASK = 0xFFFFFF; // Drops any alpha bits
@@ -38,4 +40,6 @@ class FrameBuffer
         Shade getShade(uint32_t pixelX, uint32_t pixelY) const;
         uint32_t getPixelRGB(uint32_t pixelX, uint32_t pixelY) const;
         void reset();
+
+        void serialize(StateArchive &archive);
 };

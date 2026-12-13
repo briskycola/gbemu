@@ -1,5 +1,6 @@
 #include "Core/Audio/APU.hpp"
 #include "Core/Common/Common.hpp"
+#include "Core/Common/StateArchive.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -584,6 +585,74 @@ std::vector<int16_t> APU::takeSamples()
     std::vector<int16_t> result;
     result.swap(samples);
     return result;
+}
+
+void APU::LengthChannel::serialize(StateArchive &archive)
+{
+    archive.value(enabled);
+    archive.value(length);
+    archive.value(lengthEnabled);
+}
+
+void APU::EnvelopeChannel::serialize(StateArchive &archive)
+{
+    LengthChannel::serialize(archive);
+    archive.value(initialVolume);
+    archive.value(volume);
+    archive.value(envelopePeriod);
+    archive.value(envelopeTimer);
+    archive.value(envelopeIncrease);
+    archive.value(envelopeRunning);
+}
+
+void APU::SquareChannel::serialize(StateArchive &archive)
+{
+    EnvelopeChannel::serialize(archive);
+    archive.value(frequency);
+    archive.value(timer);
+    archive.value(dutyPosition);
+    archive.value(firstStepSilent);
+}
+
+void APU::WaveChannel::serialize(StateArchive &archive)
+{
+    LengthChannel::serialize(archive);
+    archive.value(frequency);
+    archive.value(timer);
+    archive.value(position);
+    archive.value(cyclesSinceRead);
+    archive.value(sampleBuffer);
+}
+
+void APU::NoiseChannel::serialize(StateArchive &archive)
+{
+    EnvelopeChannel::serialize(archive);
+    archive.value(timer);
+    archive.value(lfsr);
+}
+
+void APU::serialize(StateArchive &archive)
+{
+    archive.value(registers);
+    archive.value(waveRAM);
+    archive.value(square1);
+    archive.value(square2);
+    archive.value(wave);
+    archive.value(noise);
+    archive.value(powered);
+    archive.value(frameSequencerStep);
+    archive.value(sweepTimer);
+    archive.value(sweepShadowFrequency);
+    archive.value(sweepEnabled);
+    archive.value(sweepNegateUsed);
+    archive.value(samplePhase);
+    archive.value(sampleLeftAccumulator);
+    archive.value(sampleRightAccumulator);
+    archive.value(sampleCycleCount);
+    archive.value(anyDACOn);
+    archive.value(capacitorLeft);
+    archive.value(capacitorRight);
+    if (archive.isLoading()) samples.clear();
 }
 
 uint8_t APU::readPCM12() const

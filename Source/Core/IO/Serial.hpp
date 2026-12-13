@@ -35,6 +35,7 @@ namespace io
 
 class Emulator;
 class LinkCable;
+class StateArchive;
 
 // A byte arriving from the other Game Boy, and when its last bit does. The
 // bits in between aren't shown in SB as they are on the hardware.
@@ -52,6 +53,8 @@ class SerialDelivery
         uint8_t getByte() const { return byte; }
         // Whether its last bit has arrived by now
         bool isDue(uint64_t now) const { return now >= time; }
+
+        void serialize(StateArchive &archive);
 };
 
 // The serial port. Three things move a transfer along:
@@ -106,4 +109,8 @@ class Serial
 
         // The bytes sent since the last call, in order
         std::vector<uint8_t> takeSentBytes();
+
+        // Saves or loads SB, SC and the transfer in progress. The cable and
+        // the bytes not yet shown aren't part of the console.
+        void serialize(StateArchive &archive);
 };

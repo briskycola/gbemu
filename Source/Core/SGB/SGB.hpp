@@ -5,6 +5,8 @@
 #include "Core/Common/Common.hpp"
 #include "Core/Video/FrameBuffer.hpp"
 
+class StateArchive;
+
 // https://gbdev.io/pandocs/SGB_Functions.html
 
 // Commands arrive as 1 to 7 packets of 16 bytes each
@@ -208,4 +210,8 @@ class SGB
         uint8_t getAttribute(uint8_t pixelX, uint8_t pixelY) const;
         // Player 1 reads as 0xF, player 2 as 0xE, and so on
         uint8_t getPlayerId() const { return static_cast<uint8_t>(0x0F - currentPlayer); }
+
+        // Saves or loads the packets, palettes, attributes and border. The
+        // picture with the border is made again from them.
+        void serialize(StateArchive &archive);
 };

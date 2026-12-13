@@ -181,6 +181,7 @@ namespace ppu
 }
 
 class Emulator;
+class StateArchive;
 
 // The values match the mode number reported in STAT bits 0-1
 enum class VideoMode : uint8_t
@@ -203,6 +204,8 @@ class FifoPixel
         uint8_t palette = 0;
         bool bgPriority = false;
         uint8_t oamIndex = 0xFF;
+
+        void serialize(StateArchive &archive);
 };
 
 // The fetcher's steps, in order
@@ -280,7 +283,16 @@ class PPU
         uint8_t fetchingObject = 0;     // The OAM index of the object being fetched
 
         // Pixels on their way to the LCD
-        class LCDPixel { public: FifoPixel backgroundPixel; FifoPixel object; uint8_t screenX; uint8_t dotsLeft; };
+        class LCDPixel
+        {
+            public:
+                FifoPixel backgroundPixel;
+                FifoPixel object;
+                uint8_t screenX;
+                uint8_t dotsLeft;
+
+                void serialize(StateArchive &archive);
+        };
         std::array<LCDPixel, ppu::LCD_PIPELINE_CAPACITY> lcdPipeline{};
         uint8_t lcdPipelineHead = 0;
         uint8_t lcdPipelineSize = 0;
@@ -407,6 +419,12 @@ class PPU
         uint8_t readCGBPaletteRegister(uint16_t address) const;
         void writeCGBPaletteRegister(uint16_t address, uint8_t value);
         uint8_t readVRAMBank(uint16_t offset, uint8_t bank) const;
+
+        // The last picture drawn: the whole frame, between frames
+        const FrameBuffer &getFrame() const { return buffer; }
+
+        // Saves or loads VRAM, the registers and where the PPU is in the frame
+        void serialize(StateArchive &archive);
 
         uint8_t controlByte;
 

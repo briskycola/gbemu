@@ -2,6 +2,7 @@
 #include "Core/IO/LinkCable.hpp"
 #include "Core/Memory/IORegisters.hpp"
 #include "Core/Cartridge/CartridgeMetadata.hpp"
+#include "Core/Common/StateArchive.hpp"
 #include <algorithm>
 #include <stdexcept>
 #include <string>
@@ -230,4 +231,109 @@ void Emulator::buttonPressed(GBButton button)
 void Emulator::buttonReleased(GBButton button)
 {
     input.buttonReleased(button);
+}
+
+Console Emulator::runningConsole() const
+{
+    if (cgbHardware) return Console::GameBoyColor;
+    return sgbMode ? Console::SuperGameBoy : Console::GameBoy;
+}
+
+// The consoles' names, for the errors
+static std::string consoleName(Console console)
+{
+    switch (console)
+    {
+        case Console::GameBoy: return "Game Boy";
+        case Console::SuperGameBoy: return "Super Game Boy";
+        case Console::GameBoyColor: return "Game Boy Color";
+    }
+    return "another console";
+}
+
+void Emulator::serializeHeader(StateArchive &archive)
+{
+    std::array<uint8_t, savestate::MAGIC.size()> magic = savestate::MAGIC;
+    archive.value(magic);
+    if (magic != savestate::MAGIC) throw std::runtime_error("This isn't a bitrex save state");
+
+    uint32_t version = savestate::VERSION;
+    archive.value(version);
+    if (version != savestate::VERSION)
+        throw std::runtime_error("This save state was made by a different version of bitrex, which this one can't load");
+
+    uint32_t checksum = cartridge->romChecksum();
+    archive.value(checksum);
+    if (checksum != cartridge->romChecksum()) throw std::runtime_error("This save state is from a different game");
+
+    Console console = runningConsole();
+    archive.value(console);
+    if (console != runningConsole())
+    {
+        throw std::runtime_error("This save state was made on the " + consoleName(console) +
+            ", but the game is running on the " + consoleName(runningConsole()) +
+            ". Choose the " + consoleName(console) + " in Settings and reset the game to load it.");
+    }
+}
+
+// Everything but the boot ROM, which comes from the user's own file, the
+// cartridge's ROM, which the checksum matches, and the frontend's own things:
+// callbacks, the link cable, the debugger and the buttons held
+void Emulator::serializeConsole(StateArchive &archive)
+{
+    archive.value(elapsedCycles);
+    archive.value(linkClock);
+    archive.value(dmaCyclesRemaining);
+    archive.value(cgbMode);
+    archive.value(doubleSpeed);
+    archive.value(speedSwitchPrepared);
+    archive.value(speedSwitchPause);
+    archive.value(cartridgeClockRemainder);
+    cpu.serialize(archive);
+    mmu.serialize(archive);
+    timer.serialize(archive);
+    serial.serialize(archive);
+    input.serialize(archive);
+    ppu.serialize(archive);
+    apu.serialize(archive);
+    if (sgbMode) sgb.serialize(archive);
+    cartridge->serialize(archive);
+}
+
+std::vector<uint8_t> Emulator::saveState()
+{
+    if (frameInProgress) throw std::logic_error("A save state can only be made between frames");
+    StateArchive archive;
+    serializeHeader(archive);
+    serializeConsole(archive);
+    return archive.getData();
+}
+
+// Loading stops partway if the state turns out to be damaged, so the game is
+// saved first and put back if that happens
+void Emulator::loadState(const std::vector<uint8_t> &state)
+{
+    if (frameInProgress) throw std::logic_error("A save state can only be loaded between frames");
+    StateArchive archive(state);
+    serializeHeader(archive);
+
+    const std::vector<uint8_t> stateBeforeLoading = saveState();
+    try
+    {
+        serializeConsole(archive);
+        if (!archive.atEnd()) throw std::runtime_error("The save state has more in it than bitrex expects");
+    }
+    catch (const std::runtime_error &)
+    {
+        StateArchive restore(stateBeforeLoading);
+        serializeHeader(restore);
+        serializeConsole(restore);
+        throw;
+    }
+}
+
+const FrameBuffer &Emulator::currentFrame()
+{
+    if (sgbMode && sgb.hasBorder()) return sgb.compose(ppu.getFrame());
+    return ppu.getFrame();
 }

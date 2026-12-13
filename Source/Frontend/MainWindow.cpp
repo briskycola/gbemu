@@ -61,6 +61,111 @@ std::vector<uint8_t> MainWindow::loadBatterySave(const std::string &filename)
     return fileExists(saveFile) ? readFile(saveFile) : std::vector<uint8_t>{};
 }
 
+QString MainWindow::getSaveStateFilename(const std::string &romPath)
+{
+    return QString::fromStdString(romPath) + QStringLiteral(".savestate");
+}
+
+void MainWindow::setUpSaveStates(QMenu *menu)
+{
+    saveStateAction = menu->addAction(tr("&Save State"));
+    saveStateAction->setShortcut(Qt::CTRL | Qt::Key_S);
+    connect(saveStateAction, &QAction::triggered, this, &MainWindow::saveGameState);
+    loadStateAction = menu->addAction(tr("&Load State"));
+    loadStateAction->setShortcut(Qt::CTRL | Qt::Key_L);
+    connect(loadStateAction, &QAction::triggered, this, &MainWindow::loadGameState);
+    saveStateAsAction = menu->addAction(tr("Save State &As..."));
+    connect(saveStateAsAction, &QAction::triggered, this, &MainWindow::saveStateAsDialog);
+    loadStateFromAction = menu->addAction(tr("Load State &From..."));
+    connect(loadStateFromAction, &QAction::triggered, this, &MainWindow::loadStateFromDialog);
+    updateSaveStateActions();
+}
+
+void MainWindow::updateSaveStateActions()
+{
+    const bool gameOpen = emulator != nullptr;
+    saveStateAction->setEnabled(gameOpen);
+    loadStateAction->setEnabled(gameOpen);
+    saveStateAsAction->setEnabled(gameOpen);
+    loadStateFromAction->setEnabled(gameOpen);
+}
+
+// Loading a state would leave the other player's game out of step with this
+// one. The debugger can stop in the middle of a frame, and states are made
+// between frames.
+bool MainWindow::canUseSaveStates()
+{
+    if (!emulator) return false;
+    if (link->isConnected())
+    {
+        screen->showMessage(tr("Save states are off while linked to another player"));
+        return false;
+    }
+    if (debuggerWindow->isPaused() || emulator->inFrame())
+    {
+        screen->showMessage(tr("Resume the game in the debugger to use save states"));
+        return false;
+    }
+    return true;
+}
+
+void MainWindow::saveStateTo(const QString &filename)
+{
+    const std::vector<uint8_t> state = emulator->saveState();
+    std::ofstream file(filename.toStdString(), std::ios::binary);
+    file.write(reinterpret_cast<const char *>(state.data()), static_cast<std::streamsize>(state.size()));
+    file.close();
+    if (!file)
+    {
+        showError(tr("Could not save the state to %1").arg(QDir::toNativeSeparators(filename)));
+        return;
+    }
+    screen->showMessage(tr("State saved"));
+}
+
+void MainWindow::loadStateFrom(const QString &filename)
+{
+    const std::vector<uint8_t> state = readFile(filename.toStdString());
+    if (state.empty())
+    {
+        showError(tr("Could not read the save state %1").arg(QDir::toNativeSeparators(filename)));
+        return;
+    }
+    try
+    {
+        emulator->loadState(state);
+    }
+    catch (const std::runtime_error &error)
+    {
+        showError(tr("Could not load the save state: %1").arg(QString::fromStdString(error.what())));
+        return;
+    }
+    // Show the state's picture straight away, even while paused, and drop
+    // the sound from before it
+    screen->updateFrame(emulator->currentFrame());
+    pendingAudio.clear();
+    debuggerWindow->stateChanged();
+    screen->showMessage(tr("State loaded"));
+}
+
+void MainWindow::saveStateAsDialog()
+{
+    if (!canUseSaveStates()) return;
+    const QString filename = QFileDialog::getSaveFileName(
+        this, tr("Save State"), getSaveStateFilename(currentROMPath), tr("bitrex save states (*.savestate)"));
+    // The dialog took a moment, in which the game may have been linked
+    if (!filename.isEmpty() && canUseSaveStates()) saveStateTo(filename);
+}
+
+void MainWindow::loadStateFromDialog()
+{
+    if (!canUseSaveStates()) return;
+    const QString filename = QFileDialog::getOpenFileName(
+        this, tr("Load State"), getSaveStateFilename(currentROMPath),
+        tr("bitrex save states (*.savestate);;All files (*)"));
+    if (!filename.isEmpty() && canUseSaveStates()) loadStateFrom(filename);
+}
+
 void MainWindow::openSettings(SettingsDialog::Page page)
 {
     SettingsDialog dialog(settings, *this, this);
@@ -167,6 +272,8 @@ MainWindow::MainWindow(QWidget *parent)
     QAction *resetAction = emulationMenu->addAction(tr("&Reset"));
     resetAction->setShortcut(Qt::CTRL | Qt::Key_R);
     connect(resetAction, &QAction::triggered, this, &MainWindow::resetGame);
+    emulationMenu->addSeparator();
+    setUpSaveStates(emulationMenu);
 
     QMenu *viewMenu = menuBar()->addMenu(tr("&View"));
     fullScreenAction = viewMenu->addAction(tr("&Full Screen"));
@@ -189,6 +296,8 @@ MainWindow::MainWindow(QWidget *parent)
     addAction(fullScreenAction);
     addAction(pauseAction);
     addAction(resetAction);
+    addAction(saveStateAction);
+    addAction(loadStateAction);
     addAction(debuggerAction);
 
     // macOS moves Settings to the app menu, so there it doesn't get a menu
@@ -314,6 +423,19 @@ void MainWindow::debuggerResumed()
 bool MainWindow::resetFromDebugger()
 {
     return resetGame();
+}
+
+void MainWindow::saveGameState()
+{
+    if (canUseSaveStates()) saveStateTo(getSaveStateFilename(currentROMPath));
+}
+
+void MainWindow::loadGameState()
+{
+    if (!canUseSaveStates()) return;
+    const QString filename = getSaveStateFilename(currentROMPath);
+    if (QFileInfo(filename).isFile()) loadStateFrom(filename);
+    else screen->showMessage(tr("No save state yet\nSave one with Emulation > Save State"));
 }
 
 MainWindow::~MainWindow()
@@ -442,6 +564,7 @@ void MainWindow::closeROM()
     pendingAudio.clear();
     screen->setEmulator(nullptr);
     screen->clear();
+    updateSaveStateActions();
     updateWindowTitle();
 }
 
@@ -519,6 +642,7 @@ bool MainWindow::openROM(const QString &filename)
     linkWait.invalidate();
     screen->showMessage(message);
     updateLinkMenu();
+    updateSaveStateActions();
     updateWindowTitle();
     screen->setFocus();
     return true;

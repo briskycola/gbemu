@@ -34,6 +34,7 @@ enum class GBButton
 };
 
 class Emulator;
+class StateArchive;
 
 class Input
 {
@@ -65,4 +66,8 @@ class Input
         void buttonReleased(GBButton button);
         void write(uint8_t joypadValue);
         uint8_t getInput() const;
+
+        // Saves or loads which keys JOYP selects. The keys held are the
+        // player's, so loading keeps them as they are.
+        void serialize(StateArchive &archive);
 };

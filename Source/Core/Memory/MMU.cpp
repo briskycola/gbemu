@@ -1,5 +1,6 @@
 #include "Core/Memory/MMU.hpp"
 #include "Core/Common/Address.hpp"
+#include "Core/Common/StateArchive.hpp"
 #include "Core/Emulator.hpp"
 #include "Core/CPU/CPU.hpp"
 #include "Core/IO/Timer.hpp"
@@ -605,6 +606,31 @@ uint8_t MMU::getWorkRAMBank() const
 void MMU::loadBootROM(const std::vector<uint8_t> &rom)
 {
     bootROM = rom;
+}
+
+void MMU::serialize(StateArchive &archive)
+{
+    archive.value(workRAM);
+    archive.value(oamRAM);
+    archive.value(highRAM);
+    archive.value(workRAMBank);
+    archive.value(undocumentedRegisters);
+    archive.value(undocumentedFF75);
+    archive.value(key0);
+    archive.value(infraredPort);
+    archive.value(hdmaSource);
+    archive.value(hdmaDestination);
+    archive.value(hdmaBlocksRemaining);
+    archive.value(hdmaHBlankMode);
+    archive.value(disableBootROMSwitch);
+    archive.value(oamDMARegister);
+    archive.value(oamDMASource);
+    archive.value(oamDMAIndex);
+    archive.value(oamDMAActive);
+    archive.value(oamDMALastByte);
+    archive.value(oamDMAPendingSource);
+    archive.value(oamDMAStartRequested);
+    archive.value(oamDMAStartDelay);
 }
 
 // OAM corruption bug

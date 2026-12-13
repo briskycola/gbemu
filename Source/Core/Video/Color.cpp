@@ -1,4 +1,5 @@
 #include "Core/Video/Color.hpp"
+#include "Core/Common/StateArchive.hpp"
 
 uint8_t tileColorIndex(uint8_t low, uint8_t high, uint8_t bit)
 {
@@ -70,4 +71,10 @@ uint32_t CGBPaletteRAM::getColor(uint8_t palette, uint8_t colorIndex) const
                                                 (colorIndex & color::COLOR_INDEX_MASK) * color::BYTES_PER_COLOR);
     const uint16_t value = paletteBytes[offset] | (static_cast<uint16_t>(paletteBytes[offset + 1] & color::COLOR_HIGH_BYTE_MASK) << 8);
     return rgb555ToRGB888(value);
+}
+
+void CGBPaletteRAM::serialize(StateArchive &archive)
+{
+    archive.value(paletteBytes);
+    archive.value(index);
 }

@@ -3,6 +3,8 @@
 #include <array>
 #include <cstdint>
 
+class StateArchive;
+
 // How a pixel gets its color, in Pan Docs' terms:
 //
 // 1. Tile data gives each pixel a 2-bit color index (0-3), kept as a uint8_t.
@@ -99,4 +101,6 @@ class CGBPaletteRAM
         void writeData(uint8_t value, bool accessible);
         // A palette's color for a color index, as 24-bit RGB
         uint32_t getColor(uint8_t palette, uint8_t colorIndex) const;
+
+        void serialize(StateArchive &archive);
 };

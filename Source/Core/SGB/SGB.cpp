@@ -1,6 +1,7 @@
 #include "Core/SGB/SGB.hpp"
 #include "Core/Video/Color.hpp"
 #include "Core/IO/Input.hpp"
+#include "Core/Common/StateArchive.hpp"
 #include <algorithm>
 
 SGB::SGB()
@@ -442,4 +443,34 @@ uint8_t SGB::getAttribute(uint8_t pixelX, uint8_t pixelY) const
     const uint8_t row = std::min<uint8_t>(pixelY / sgb::ATTRIBUTE_CELL_SIZE, sgb::SGB_ATTRIBUTE_ROWS - 1);
     const uint8_t column = std::min<uint8_t>(pixelX / sgb::ATTRIBUTE_CELL_SIZE, sgb::SGB_ATTRIBUTE_COLUMNS - 1);
     return attributes[row * sgb::SGB_ATTRIBUTE_COLUMNS + column];
+}
+
+void SGB::serialize(StateArchive &archive)
+{
+    archive.value(command);
+    archive.value(palettes);
+    archive.value(attributes);
+    archive.value(previousFrame);
+    archive.value(bitCount);
+    archive.value(readyForPulse);
+    archive.value(readyForWrite);
+    archive.value(readyForStop);
+    archive.value(maskMode);
+    archive.value(playerCount);
+    archive.value(currentPlayer);
+    archive.value(previousJoyp);
+    archive.value(header);
+    archive.value(functionsUnlocked);
+    archive.value(transferCommand);
+    archive.value(transferFrames);
+    archive.value(transferPending);
+    archive.value(transferHighTiles);
+    archive.value(transferData);
+    archive.value(systemPalettes);
+    archive.value(attributeFiles);
+    archive.value(packetsDisabled);
+    archive.value(borderTiles);
+    archive.value(borderMap);
+    archive.value(borderPalettes);
+    archive.value(borderLoaded);
 }

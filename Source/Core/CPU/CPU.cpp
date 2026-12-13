@@ -1,5 +1,6 @@
 #include "Core/CPU/CPU.hpp"
 #include "Core/Common/Address.hpp"
+#include "Core/Common/StateArchive.hpp"
 #include "Core/Emulator.hpp"
 #include "Core/CPU/OpcodeCycles.hpp"
 #include "Core/Common/Common.hpp"
@@ -134,6 +135,30 @@ void CPU::setState(const CPUState &state)
     imeEnableDelay = 0;
     isHalted = state.halted;
     isStopped = state.stopped;
+}
+
+void CPU::serialize(StateArchive &archive)
+{
+    archive.value(registerA); archive.value(registerF);
+    archive.value(registerB); archive.value(registerC);
+    archive.value(registerD); archive.value(registerE);
+    archive.value(registerH); archive.value(registerL);
+    archive.value(sp);
+    archive.value(pc);
+    archive.value(isInterruptEnabled);
+    archive.value(imeEnableDelay);
+    archive.value(isHalted);
+    archive.value(haltBug);
+    archive.value(isStopped);
+    archive.value(branchTaken);
+    archive.value(busCycles);
+    archive.value(interruptFlag);
+    archive.value(interruptEnabled);
+    if (archive.isLoading())
+    {
+        pausedForDebugger = false;
+        resuming = false;
+    }
 }
 
 // Interrupts that are both requested (IF) and enabled (IE)

@@ -28,6 +28,7 @@ namespace timer
 }
 
 class Emulator;
+class StateArchive;
 
 class Timer
 {
@@ -78,4 +79,6 @@ class Timer
         // Runs the first clocks of the coming M-cycle now, for writes that
         // take effect partway through it. The next tick() skips them.
         void tickAhead(uint32_t cycles);
+
+        void serialize(StateArchive &archive);
 };

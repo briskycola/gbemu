@@ -1,5 +1,6 @@
 #include "Core/IO/Input.hpp"
 #include "Core/Common/Common.hpp"
+#include "Core/Common/StateArchive.hpp"
 #include "Core/Emulator.hpp"
 
 Input::Input(Emulator &emulator) :
@@ -25,6 +26,12 @@ void Input::write(uint8_t joypadValue)
     directionSwitch = !checkBit(joypadValue, input::JOYPAD_SELECT_DIRECTION_BIT);
     buttonSwitch = !checkBit(joypadValue, input::JOYPAD_SELECT_BUTTONS_BIT);
     checkInterrupt(inputBefore);
+}
+
+void Input::serialize(StateArchive &archive)
+{
+    archive.value(buttonSwitch);
+    archive.value(directionSwitch);
 }
 
 // The joypad interrupt is requested when any of JOYP bits 0-3 goes from
