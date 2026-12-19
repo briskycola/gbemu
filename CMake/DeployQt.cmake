@@ -1,5 +1,5 @@
-# Copies the Qt plugins a program needs next to it after each build, so it
-# runs from the build folder.
+# Copies the Qt a program needs next to it: the plugins after each build, so it
+# runs from the build folder, and everything for a portable package.
 
 include_guard(GLOBAL)
 
@@ -31,4 +31,67 @@ function(bitrex_deploy_qt target)
             "$<TARGET_FILE:${target}>"
         COMMENT "Copying the Qt plugins ${target} needs next to it"
         VERBATIM)
+endfunction()
+
+# bitrex_package_portable(<target>)
+#
+# Makes the package target create a .zip on Windows, and a .tar.gz elsewhere,
+# with <target> and the license. On Windows and macOS, it also has the Qt that
+# <target> needs, which takes Qt 6.5 or newer. On Linux, <target> uses the
+# distribution's Qt, so that it looks like the rest of the desktop.
+function(bitrex_package_portable target)
+    install(TARGETS ${target} RUNTIME DESTINATION . BUNDLE DESTINATION .)
+    install(FILES LICENSE DESTINATION .)
+
+    if(WIN32)
+        set(CPACK_GENERATOR ZIP)
+        set(system windows-x86_64)
+        bitrex_install_qt(${target})
+    elseif(APPLE)
+        set(CPACK_GENERATOR TGZ)
+        set(system macos-universal)
+        bitrex_install_qt(${target})
+    else()
+        set(CPACK_GENERATOR TGZ)
+        set(system linux-x86_64)
+    endif()
+    set(CPACK_PACKAGE_FILE_NAME "bitrex-${BITREX_VERSION}-${system}")
+    include(CPack)
+endfunction()
+
+# Installs the Qt libraries and plugins <target> needs, and the notices for
+# them: next to it on Windows, and inside the app on macOS
+function(bitrex_install_qt target)
+    if(Qt6_VERSION VERSION_LESS 6.5)
+        message(FATAL_ERROR "BITREX_PORTABLE needs Qt 6.5 or newer. This is Qt ${Qt6_VERSION}.")
+    endif()
+
+    set(program "$<TARGET_FILE_NAME:${target}>")
+    set(system_options "")
+    if(APPLE)
+        string(APPEND program .app)
+        # Apple silicon only runs signed apps. This signature has no name on
+        # it, so macOS still asks before opening bitrex the first time.
+        set(system_options "DEPLOY_TOOL_OPTIONS -codesign=-")
+    elseif(MSVC)
+        # The Visual C++ runtime's DLLs, which Windows doesn't come with
+        set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION .)
+        include(InstallRequiredSystemLibraries)
+    endif()
+
+    qt_generate_deploy_script(TARGET ${target} OUTPUT_SCRIPT deploy_script CONTENT "
+set(QT_DEPLOY_BIN_DIR .)
+set(QT_DEPLOY_LIB_DIR lib)
+set(QT_DEPLOY_PLUGINS_DIR plugins)
+qt_deploy_runtime_dependencies(
+    EXECUTABLE \"${program}\"
+    GENERATE_QT_CONF
+    NO_TRANSLATIONS
+    NO_COMPILER_RUNTIME
+    ${system_options})
+")
+    install(SCRIPT "${deploy_script}")
+
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/CMake/NOTICES.txt.in" "${CMAKE_CURRENT_BINARY_DIR}/NOTICES.txt" @ONLY)
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/NOTICES.txt" DESTINATION .)
 endfunction()
