@@ -233,7 +233,7 @@ offers to open Settings when the game is opened.
 | --- | --- |
 | **Emulation** | The hardware: **Automatic** runs Game Boy Color games as a Game Boy Color, Super Game Boy games on a Super Game Boy, and everything else as a Game Boy. **Game Boy (DMG) for every game** runs every game on the original Game Boy, which some test ROMs (such as the OAM corruption tests) need. Also the fast-forward speed (2× to 8×), and whether the game pauses while another window is active. |
 | **BIOS** | The Game Boy and Game Boy Color boot ROMs. |
-| **Video** | The window size (1× to 8× the Game Boy's screen), how the picture is scaled (fit the window, whole multiples only, or stretched), the colors original Game Boy games are shown in (gray, green, or Game Boy Pocket), and whether the Super Game Boy border is shown. Video settings take effect straight away. |
+| **Video** | The window size (1× to 8× the Game Boy's screen, 3× by default), how the picture is scaled (fit the window, whole multiples only, or stretched), the colors original Game Boy games are shown in (gray, green, or Game Boy Pocket), and whether the Super Game Boy border is shown. Video settings take effect straight away. |
 | **Audio** | The output device (**System default** follows the device your system uses), the volume, and mute. If the chosen device is unplugged, the system default plays until it is plugged back in. |
 | **Input** | The keyboard controls. |
 | **Assistant** | The debugger's assistant: an OpenAI-compatible server, model, and API key. See [Assistant](#assistant). |

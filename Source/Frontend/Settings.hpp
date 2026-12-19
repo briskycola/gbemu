@@ -23,7 +23,7 @@
 //         "pauseInBackground": false
 //     },
 //     "video": {
-//         "windowScale": 6,              (1 to 8)
+//         "windowScale": 3,              (1 to 8)
 //         "scaling": "fit",              (or "integer", "stretch")
 //         "gameBoyColors": "gray",       (or "green", "pocket")
 //         "showSuperGameBoyBorder": true
@@ -75,7 +75,7 @@ namespace video
 {
     static constexpr int MIN_WINDOW_SCALE     = 1;
     static constexpr int MAX_WINDOW_SCALE     = 8;
-    static constexpr int DEFAULT_WINDOW_SCALE = 6;
+    static constexpr int DEFAULT_WINDOW_SCALE = 3;
 }
 
 namespace audio
