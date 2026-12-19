@@ -1,0 +1,18 @@
+bitrex is free software under the GNU General Public License v3.0. See LICENSE.
+Its source code is at https://github.com/briskycola/gbemu
+
+This package includes these libraries, unmodified:
+
+Qt @Qt6_VERSION@, Copyright (C) The Qt Company Ltd. and other contributors
+  Available under the GNU Lesser General Public License v3.0 and the GNU
+  General Public License: https://doc.qt.io/qt-6/licensing.html
+  Source code: https://download.qt.io/archive/qt/
+  Third-party code in Qt: https://doc.qt.io/qt-6/licenses-used-in-qt.html
+
+On Linux, libxkbcommon and parts of XCB, under the MIT license
+  Source code: https://xkbcommon.org and https://xcb.freedesktop.org
+
+FFmpeg, where Qt Multimedia includes it, Copyright (C) the FFmpeg developers
+  Under the GNU Lesser General Public License v2.1 or later
+  Source code: https://ffmpeg.org/download.html
+  The version and build settings Qt uses: https://doc.qt.io/qt-6/qtmultimedia-index.html

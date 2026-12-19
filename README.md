@@ -369,6 +369,7 @@ forgets them.
 
 ```
 bitrex/
+├── .github/workflows/ Builds the packages for Linux, Windows and macOS, when started on GitHub
 ├── Source/
 │   ├── Core/          The emulator: CPU, memory, cartridges, video, audio, input (no Qt)
 │   ├── Debugger/      Breakpoints, stepping and the disassembler (no Qt)

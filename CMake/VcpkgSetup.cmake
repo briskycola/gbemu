@@ -3,7 +3,8 @@
 # Include this before project(): project() loads vcpkg's toolchain, which runs
 # vcpkg install for the packages in vcpkg.json, so everything vcpkg needs is
 # set up first. Elsewhere (Linux, MSYS2), or when a toolchain file is already
-# given, this does nothing beyond what that toolchain asks for.
+# given, this does nothing beyond what that toolchain asks for. Portable
+# packages don't use vcpkg's Qt either, but one installed beforehand.
 
 include_guard(GLOBAL)
 
@@ -134,7 +135,7 @@ function(bitrex_vcpkg_use_installed_folder vcpkg_folder triplet)
 endfunction()
 
 
-if(CMAKE_HOST_WIN32 AND NOT DEFINED ENV{MSYSTEM} AND NOT CMAKE_TOOLCHAIN_FILE)
+if(CMAKE_HOST_WIN32 AND NOT DEFINED ENV{MSYSTEM} AND NOT CMAKE_TOOLCHAIN_FILE AND NOT BITREX_PORTABLE)
     bitrex_find_visual_studio_vcpkg(CMAKE_TOOLCHAIN_FILE)
 endif()
 if(NOT CMAKE_TOOLCHAIN_FILE MATCHES "vcpkg\\.cmake$")
