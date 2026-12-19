@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/CMake")
 
 # With MSVC, Qt comes from Visual Studio's vcpkg. This has to be set up
 # before project(), which runs vcpkg install.
@@ -72,27 +72,27 @@ bitrex_deploy_qt(bitrex)
 set(BITREX_APP_ID io.github.briskycola.bitrex)
 target_compile_definitions(bitrex PRIVATE BITREX_APP_ID="${BITREX_APP_ID}" BITREX_VERSION="${PROJECT_VERSION}")
 
-# Icons, made from icons/bitrex.svg. The PNGs are built into bitrex for its
+# Icons, made from Icons/bitrex.svg. The PNGs are built into bitrex for its
 # windows' icon, and on Linux installed into the icon theme.
 set(BITREX_ICON_SIZES 16 22 24 32 48 64 128 256 512)
 set(BITREX_ICON_FILES)
 foreach(size IN LISTS BITREX_ICON_SIZES)
-    list(APPEND BITREX_ICON_FILES icons/png/bitrex-${size}.png)
+    list(APPEND BITREX_ICON_FILES Icons/PNG/bitrex-${size}.png)
 endforeach()
-qt_add_resources(bitrex bitrex_icons PREFIX /icons BASE icons/png FILES ${BITREX_ICON_FILES})
+qt_add_resources(bitrex bitrex_icons PREFIX /icons BASE Icons/PNG FILES ${BITREX_ICON_FILES})
 
 if(WIN32)
     # The .exe's icon, which Explorer, the taskbar and the windows show
     enable_language(RC)
-    set(BITREX_ICON_ICO "${CMAKE_CURRENT_SOURCE_DIR}/icons/bitrex.ico")
-    configure_file(cmake/bitrex.rc.in bitrex.rc @ONLY)
+    set(BITREX_ICON_ICO "${CMAKE_CURRENT_SOURCE_DIR}/Icons/bitrex.ico")
+    configure_file(CMake/bitrex.rc.in bitrex.rc @ONLY)
     target_sources(bitrex PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/bitrex.rc")
 elseif(APPLE)
     # The app's icon, in bitrex.app/Contents/Resources
-    target_sources(bitrex PRIVATE icons/bitrex.icns)
-    set_source_files_properties(icons/bitrex.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    target_sources(bitrex PRIVATE Icons/bitrex.icns)
+    set_source_files_properties(Icons/bitrex.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
     set_target_properties(bitrex PROPERTIES
-        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Info.plist.in"
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/CMake/Info.plist.in"
         MACOSX_BUNDLE_BUNDLE_NAME bitrex
         MACOSX_BUNDLE_GUI_IDENTIFIER ${BITREX_APP_ID}
         MACOSX_BUNDLE_ICON_FILE bitrex.icns)
@@ -107,15 +107,15 @@ else()
     install(CODE "
         set(BITREX_APP_ID \"${BITREX_APP_ID}\")
         set(BITREX_BINDIR \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR}\")
-        configure_file(\"${CMAKE_CURRENT_SOURCE_DIR}/cmake/bitrex.desktop.in\" \"${desktop_file}\" @ONLY)
+        configure_file(\"${CMAKE_CURRENT_SOURCE_DIR}/CMake/bitrex.desktop.in\" \"${desktop_file}\" @ONLY)
     ")
     install(FILES "${desktop_file}" DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
     set(icon_theme ${CMAKE_INSTALL_DATADIR}/icons/hicolor)
     foreach(size IN LISTS BITREX_ICON_SIZES)
-        install(FILES icons/png/bitrex-${size}.png
+        install(FILES Icons/PNG/bitrex-${size}.png
             DESTINATION ${icon_theme}/${size}x${size}/apps RENAME ${BITREX_APP_ID}.png)
     endforeach()
-    install(FILES icons/bitrex.svg DESTINATION ${icon_theme}/scalable/apps RENAME ${BITREX_APP_ID}.svg)
+    install(FILES Icons/bitrex.svg DESTINATION ${icon_theme}/scalable/apps RENAME ${BITREX_APP_ID}.svg)
 endif()
 
 # A Visual Studio solution starts bitrex when debugging, instead of ALL_BUILD

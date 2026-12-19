@@ -11,7 +11,7 @@
 <br />
 <div align="center">
   <a href="https://github.com/briskycola/gbemu">
-    <img src="images/bitrex_banner.png" alt="bitrex — Game Boy and Game Boy Color emulator" width="520">
+    <img src="Images/bitrex_banner.png" alt="bitrex — Game Boy and Game Boy Color emulator" width="520">
   </a>
 
   <p align="center">
@@ -90,40 +90,40 @@ Emulation coverage is still evolving, so compatibility varies by game.
     <th colspan="2">The Legend of Zelda: Oracle of Seasons</th>
   </tr>
   <tr>
-    <td><img src="images/pokemon_crystal_1.png" alt="Pokémon Crystal title screen" width="200"></td>
-    <td><img src="images/pokemon_crystal_2.png" alt="Pokémon Crystal gameplay" width="200"></td>
-    <td><img src="images/oracle_of_seasons_1.png" alt="Oracle of Seasons title screen" width="200"></td>
-    <td><img src="images/oracle_of_seasons_2.png" alt="Oracle of Seasons gameplay" width="200"></td>
+    <td><img src="Images/pokemon_crystal_1.png" alt="Pokémon Crystal title screen" width="200"></td>
+    <td><img src="Images/pokemon_crystal_2.png" alt="Pokémon Crystal gameplay" width="200"></td>
+    <td><img src="Images/oracle_of_seasons_1.png" alt="Oracle of Seasons title screen" width="200"></td>
+    <td><img src="Images/oracle_of_seasons_2.png" alt="Oracle of Seasons gameplay" width="200"></td>
   </tr>
   <tr>
     <th colspan="2">Super Mario Land 2: 6 Golden Coins</th>
     <th colspan="2">Wario Land 3</th>
   </tr>
   <tr>
-    <td><img src="images/super_mario_land_1.png" alt="Super Mario Land 2 title screen" width="200"></td>
-    <td><img src="images/super_mario_land_2.png" alt="Super Mario Land 2 gameplay" width="200"></td>
-    <td><img src="images/wario_land_3_1.png" alt="Wario Land 3 title screen" width="200"></td>
-    <td><img src="images/wario_land_3_2.png" alt="Wario Land 3 gameplay" width="200"></td>
+    <td><img src="Images/super_mario_land_1.png" alt="Super Mario Land 2 title screen" width="200"></td>
+    <td><img src="Images/super_mario_land_2.png" alt="Super Mario Land 2 gameplay" width="200"></td>
+    <td><img src="Images/wario_land_3_1.png" alt="Wario Land 3 title screen" width="200"></td>
+    <td><img src="Images/wario_land_3_2.png" alt="Wario Land 3 gameplay" width="200"></td>
   </tr>
   <tr>
     <th colspan="2">Mario Tennis</th>
     <th colspan="2">Metal Gear Solid</th>
   </tr>
   <tr>
-    <td><img src="images/mario_tennis_1.png" alt="Mario Tennis title screen" width="200"></td>
-    <td><img src="images/mario_tennis_2.png" alt="Mario Tennis gameplay" width="200"></td>
-    <td><img src="images/metal_gear_solid_1.png" alt="Metal Gear Solid title screen" width="200"></td>
-    <td><img src="images/metal_gear_solid_2.png" alt="Metal Gear Solid gameplay" width="200"></td>
+    <td><img src="Images/mario_tennis_1.png" alt="Mario Tennis title screen" width="200"></td>
+    <td><img src="Images/mario_tennis_2.png" alt="Mario Tennis gameplay" width="200"></td>
+    <td><img src="Images/metal_gear_solid_1.png" alt="Metal Gear Solid title screen" width="200"></td>
+    <td><img src="Images/metal_gear_solid_2.png" alt="Metal Gear Solid gameplay" width="200"></td>
   </tr>
   <tr>
     <th colspan="2">Rayman</th>
     <th colspan="2">Tomb Raider</th>
   </tr>
   <tr>
-    <td><img src="images/rayman_1.png" alt="Rayman title screen" width="200"></td>
-    <td><img src="images/rayman_2.png" alt="Rayman gameplay" width="200"></td>
-    <td><img src="images/tomb_raider_1.png" alt="Tomb Raider title screen" width="200"></td>
-    <td><img src="images/tomb_raider_2.png" alt="Tomb Raider gameplay" width="200"></td>
+    <td><img src="Images/rayman_1.png" alt="Rayman title screen" width="200"></td>
+    <td><img src="Images/rayman_2.png" alt="Rayman gameplay" width="200"></td>
+    <td><img src="Images/tomb_raider_1.png" alt="Tomb Raider title screen" width="200"></td>
+    <td><img src="Images/tomb_raider_2.png" alt="Tomb Raider gameplay" width="200"></td>
   </tr>
 </table>
 
@@ -374,16 +374,16 @@ bitrex/
 │   ├── Debugger/      Breakpoints, stepping and the disassembler (no Qt)
 │   ├── Frontend/      The Qt application, including the assistant (Frontend/Assistant)
 │   └── Main.cpp       Starts bitrex
-├── cmake/             CMake helpers, and the macOS, Windows and Linux app files
-├── icons/             bitrex's icon: bitrex.svg, and the PNGs, .ico and .icns made from it
-├── images/            The README's banner and screenshots
+├── CMake/             CMake helpers, and the macOS, Windows and Linux app files
+├── Icons/             bitrex's icon: bitrex.svg, and the PNGs, .ico and .icns made from it
+├── Images/            The README's banner and screenshots
 ├── CMakeLists.txt     Build configuration
 ├── CMakePresets.json  The MSVC build presets
 ├── vcpkg.json         The Qt that MSVC builds get from vcpkg
 └── BUILD_*.md         Build guides for Linux, macOS and Windows
 ```
 
-In `cmake/`, `VcpkgSetup.cmake` gets Qt from Visual Studio's vcpkg for MSVC builds,
+In `CMake/`, `VcpkgSetup.cmake` gets Qt from Visual Studio's vcpkg for MSVC builds,
 `DeployQt.cmake` copies Qt's plugins next to the MSVC executable, `Info.plist.in` describes the
 macOS app, `bitrex.rc.in` gives the Windows executable its icon, and `bitrex.desktop.in` is the
 Linux applications menu entry.
