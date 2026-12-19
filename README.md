@@ -37,6 +37,7 @@
    - [Screenshots](#screenshots)
    - [Built With](#built-with)
 2. [Getting Started](#getting-started)
+   - [Download](#download)
    - [Prerequisites](#prerequisites)
    - [Building](#building)
    - [Running](#running)
@@ -140,7 +141,34 @@ Emulation coverage is still evolving, so compatibility varies by game.
 <!-- GETTING STARTED -->
 ## Getting Started
 
+### Download
+
+Get bitrex from the [Releases page](https://github.com/briskycola/gbemu/releases). Qt is included, so
+there is nothing else to install:
+
+| System | File | Needs |
+| --- | --- | --- |
+| Linux | `bitrex-...-linux-x86_64.tar.gz` | 64-bit Intel or AMD, and glibc 2.38 or newer, such as Ubuntu 24.04 or Debian 13 |
+| macOS | `bitrex-...-macos-universal.tar.gz` | macOS 13 or newer, on Apple silicon or Intel |
+| Windows | `bitrex-...-windows-x86_64.zip` | 64-bit Windows 10 (version 1809) or newer, on Intel or AMD |
+
+Extract the file, then:
+
+- **Linux:** run `./bitrex` in the extracted folder.
+- **macOS:** move `bitrex.app` to Applications and open it. bitrex isn't signed with an Apple
+  developer account, so macOS blocks it the first time. To allow it, open **System Settings >
+  Privacy & Security** and click **Open Anyway**.
+- **Windows:** run `bitrex.exe` in the extracted folder. If SmartScreen shows a warning, as bitrex
+  isn't signed, click **More info > Run anyway**.
+
+On Linux and Windows, keep the files in the folder together: bitrex needs them to run. Before
+playing, you also need to choose a [BIOS](#bios-boot-roms).
+
+To build bitrex yourself instead, such as for an older Linux, go on to the next section.
+
 ### Prerequisites
+
+To build bitrex, you need:
 
 - A C++17 compiler: GCC, Clang, Apple Clang or MSVC
 - CMake 3.22 or newer
