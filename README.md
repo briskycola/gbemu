@@ -147,9 +147,11 @@ Get bitrex from the [Releases page](https://github.com/briskycola/gbemu/releases
 
 | System | File | Needs |
 | --- | --- | --- |
-| Linux | `bitrex-...-linux-x86_64.tar.gz` | 64-bit Intel or AMD, and Qt 6.4 or newer, such as on Ubuntu 24.04 or Debian 12 |
+| Linux on Intel or AMD | `bitrex-...-linux-x86_64.tar.gz` | Qt 6.4 or newer, such as on Ubuntu 24.04 or Debian 12 |
+| Linux on ARM | `bitrex-...-linux-arm64.tar.gz` | The same, on a 64-bit system |
 | macOS | `bitrex-...-macos-universal.tar.gz` | macOS 13 or newer, on Apple silicon or Intel |
-| Windows | `bitrex-...-windows-x86_64.zip` | 64-bit Windows 10 (version 1809) or newer, on Intel or AMD |
+| Windows on Intel or AMD | `bitrex-...-windows-x86_64.zip` | 64-bit Windows 10 (version 1809) or newer |
+| Windows on ARM | `bitrex-...-windows-arm64.zip` | Windows 11 |
 
 On Windows and macOS, Qt is included. On Linux, bitrex uses your distribution's Qt, so that it looks
 like your other apps. Install it first:
