@@ -42,6 +42,8 @@
    - [Running](#running)
 3. [Usage](#usage)
    - [Opening games](#opening-games)
+   - [Save states](#save-states)
+   - [Unsupported cartridges](#unsupported-cartridges)
    - [BIOS (boot ROMs)](#bios-boot-roms)
    - [Settings](#settings)
    - [Keyboard controls](#keyboard-controls)
@@ -65,7 +67,8 @@ Emulation coverage is still evolving, so compatibility varies by game.
 
 - **Game Boy and Game Boy Color** games, plus Super Game Boy borders
 - **Cartridge controllers:** ROM-only, MBC1, MBC2, MBC3 and MBC5
-- **Battery saves:** cartridge RAM is saved next to the ROM
+- **Battery saves:** cartridge RAM is saved next to the ROM, while you play
+- **Save states** to save and load the game at any moment
 - **Stereo audio** through Qt Multimedia, with a choice of output device
 - **Video settings:** window size, scaling, Game Boy color palettes, and full screen
 - **Hardware setting** to run every game on the original Game Boy (DMG)
@@ -209,10 +212,37 @@ Escape leaves it.
 
 When the cartridge has battery-backed RAM, bitrex stores it in a `.battery` file next to the ROM.
 For example, `game.gb` uses `game.gb.battery`. It is written shortly after the game saves, and again
-when the game closes.
+when the game closes. If it can't be written, bitrex says so, and asks before closing a game with
+unsaved progress.
+
+**Help > About bitrex** shows the version, which is useful in a bug report.
 
 **View > Serial** opens a window with the bytes the game sends through the serial port (the link
 cable). Test ROMs, such as Blargg's, print their results there.
+
+### Save states
+
+A save state keeps the whole game as it is at that moment, even where the game itself can't save.
+The **Emulation** menu has:
+
+| Command | What it does |
+| --- | --- |
+| **Save State** (Ctrl+S) | Saves to a `.savestate` file next to the ROM, such as `game.gb.savestate`, replacing the last one |
+| **Load State** (Ctrl+L) | Loads that file |
+| **Save State As...** and **Load State From...** | Use a file you choose, to keep more than one |
+
+A state only loads in the game it was made in, running on the same console (such as Game Boy Color),
+and a later version of bitrex may not load it. Save states are off while linked to another player,
+and while the game is paused in the debugger.
+
+> [!WARNING]
+> Loading a state also brings back the cartridge RAM from when it was made, which then replaces the
+> game's `.battery` save. Progress saved in the game since then is lost.
+
+### Unsupported cartridges
+
+Games on MBC6, MBC7, MMM01, HuC3, TAMA5 and Pocket Camera cartridges don't run yet. bitrex names the
+cartridge type when you open one. HuC1 games run, without their infrared port.
 
 ### BIOS (boot ROMs)
 

@@ -193,6 +193,8 @@ CMake's other two build types work the same way, with `-DCMAKE_BUILD_TYPE`:
   full speed. It is compiled with `-O2 -g`.
 - **MinSizeRel** is optimized for a smaller executable. It is compiled with `-Os`.
 
+Every build type shows the compiler's warnings (`-Wall -Wextra`).
+
 For example, for RelWithDebInfo:
 
 ```sh

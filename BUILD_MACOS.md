@@ -113,6 +113,8 @@ CMake's other two build types work the same way, with `-DCMAKE_BUILD_TYPE`:
   full speed. It is compiled with `-O2 -g`.
 - **MinSizeRel** is optimized for a smaller app. It is compiled with `-Os`.
 
+Every build type shows the compiler's warnings (`-Wall -Wextra`).
+
 For example, for RelWithDebInfo:
 
 ```sh
@@ -142,9 +144,10 @@ bitrex follows the Mac's conventions, so a few things are in different places th
 describes:
 
 - **Settings** is in the **bitrex** menu, as **Settings…** (or **Preferences…** on older macOS), and
-  opens with Cmd+,. **Quit bitrex** (Cmd+Q) is in the same menu, in place of **File > Exit**.
-- Shortcuts written with Ctrl in the README use Cmd: **Pause** is Cmd+P, **Reset** is Cmd+R, and
-  **Go To** in the debugger is Cmd+G.
+  opens with Cmd+,. **Quit bitrex** (Cmd+Q) is in the same menu, in place of **File > Exit**,
+  and so is **About bitrex**, in place of **Help > About bitrex**.
+- Shortcuts written with Ctrl in the README use Cmd: **Pause** is Cmd+P, **Reset** is Cmd+R,
+  **Save State** is Cmd+S, **Load State** is Cmd+L, and **Go To** in the debugger is Cmd+G.
 - **Full Screen** is Ctrl+Cmd+F instead of F11. The green button in the window's title bar also
   makes it full screen.
 - The debugger's function keys (F2 to F12) control the Mac's brightness, volume and media on most

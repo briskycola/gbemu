@@ -433,6 +433,8 @@ cmake --build build --parallel
 - RelWithDebInfo: `-O2 -g`
 - MinSizeRel: `-Os`
 
+Every build type shows the compiler's warnings (`-Wall -Wextra`).
+
 Every build folder also contains `compile_commands.json`, which editors such as Visual Studio Code
 (with clangd) use for code completion and navigation.
 
