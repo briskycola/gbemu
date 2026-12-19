@@ -1,11 +1,9 @@
 #include "Core/IO/Timer.hpp"
-#include "Core/Common/Common.hpp"
 #include "Core/Common/StateArchive.hpp"
 #include "Core/Emulator.hpp"
 #include "Core/CPU/CPU.hpp"
 #include <algorithm>
 #include <array>
-#include <stdexcept>
 
 Timer::Timer(Emulator &emulator) :
     emulator(emulator)

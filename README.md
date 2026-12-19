@@ -208,7 +208,8 @@ switched off and on (**Reset**, Ctrl+R). **View > Full Screen** (F11) shows only
 Escape leaves it.
 
 When the cartridge has battery-backed RAM, bitrex stores it in a `.battery` file next to the ROM.
-For example, `game.gb` uses `game.gb.battery`.
+For example, `game.gb` uses `game.gb.battery`. It is written shortly after the game saves, and again
+when the game closes.
 
 **View > Serial** opens a window with the bytes the game sends through the serial port (the link
 cable). Test ROMs, such as Blargg's, print their results there.

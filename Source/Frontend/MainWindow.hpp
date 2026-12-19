@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Core/Audio/APU.hpp"
-#include "Core/Common/Common.hpp"
 #include "Core/Emulator.hpp"
 #include "Core/Video/PPU.hpp"
 #include "Frontend/Debugger/DebuggerWindow.hpp"
@@ -38,6 +37,10 @@ namespace mainwindow
     static constexpr int MAX_QUEUED_AUDIO_BYTES   = apu::AUDIO_SAMPLE_RATE / 10 * AUDIO_CHANNELS * sizeof(int16_t);
     // A wait for the other player this long is mentioned on the screen
     static constexpr int LINK_WAIT_MILLISECONDS   = 1000;
+    // How often the cartridge RAM is checked for changes to save
+    static constexpr int BATTERY_CHECK_MILLISECONDS = 1000;
+    // A game that never stops writing to its RAM is saved after this many checks
+    static constexpr int MAX_UNSAVED_CHECKS       = 10;
     // A DMG/CGB frame is 70224 T-cycles at a 4194304 Hz clock: about 59.73 Hz.
 }
 
@@ -63,6 +66,12 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
         bool audioStarted = false;
         std::unique_ptr<Emulator> emulator;
         std::string currentROMPath;
+        // The cartridge RAM as last saved, and as of the last autosave check
+        QTimer *batteryTimer;
+        std::vector<uint8_t> savedRAM;
+        std::vector<uint8_t> checkedRAM;
+        int unsavedChecks = 0;
+        bool autosaveFailed = false;
         Settings settings;
         bool offerRestartOnApply = true;
         QElapsedTimer frameClock;
@@ -81,8 +90,20 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
         bool linkWaitShown = false;
 
         static std::string getSaveFilename(const std::string &filename);
-        static bool fileExists(const std::string &filename);
-        static void saveBatteryState(Emulator *emulator, const std::string &filename);
+        // Replaces the file only once all of it is written, so a failed write
+        // leaves the old one as it was. Returns whether it worked.
+        static bool writeFile(const QString &filename, const std::vector<uint8_t> &data);
+        // Writes the game's battery save. Returns false if there are changes
+        // that couldn't be written.
+        bool saveBattery();
+        // Saves before the game closes. If that fails, asks whether to go on
+        // without saving, and returns the answer.
+        bool saveBatteryOrAsk();
+        // Saves the battery while the game runs, once the game has finished
+        // writing to its RAM
+        void autosaveBattery();
+        // Empty if there is no save yet. Throws std::runtime_error if there
+        // is one that can't be read, so that it isn't replaced by a new one.
         static std::vector<uint8_t> loadBatterySave(const std::string &filename);
 
         // Save states: the game's own (the ROM's name with .savestate), or

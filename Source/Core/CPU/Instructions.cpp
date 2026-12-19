@@ -239,7 +239,7 @@ void CPU::opcodeDaa()
     // when it went past 9 (or carried/borrowed).
     uint16_t correction = registerF.carryFlag() ? 0x60 : 0x00;
 
-    if (registerF.halfCarryFlag() || !registerF.subtractionFlag() && ((accumulator & 0x0F) > 9))
+    if (registerF.halfCarryFlag() || (!registerF.subtractionFlag() && ((accumulator & 0x0F) > 9)))
     {
         correction |= 0x06;
     }
@@ -379,7 +379,7 @@ void CPU::opcodeJp(Condition condition)
 
 void CPU::opcodeJp(const Address &address)
 {
-    pc.set(registerHL.getValue());
+    pc.set(address.getValue());
 }
 
 // JR

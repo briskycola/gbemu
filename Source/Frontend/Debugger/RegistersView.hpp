@@ -5,7 +5,6 @@
 #include <array>
 #include <cstdint>
 #include "Frontend/Debugger/DebuggerViewListener.hpp"
-#include <utility>
 
 class Emulator;
 class QCheckBox;

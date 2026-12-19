@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Core/Common/Common.hpp"
 #include "Core/IO/Input.hpp"
 #include "Frontend/Settings.hpp"
 #include <QImage>

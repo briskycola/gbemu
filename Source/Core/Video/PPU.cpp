@@ -4,7 +4,6 @@
 #include "Core/Common/Common.hpp"
 #include "Core/Common/StateArchive.hpp"
 #include "Core/Memory/IORegisters.hpp"
-#include <stdexcept>
 #include <algorithm>
 
 

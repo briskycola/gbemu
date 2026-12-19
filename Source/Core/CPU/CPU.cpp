@@ -4,7 +4,6 @@
 #include "Core/Emulator.hpp"
 #include "Core/CPU/OpcodeCycles.hpp"
 #include "Core/Common/Common.hpp"
-#include "Core/Cartridge/CartridgeMetadata.hpp"
 #include "Core/Memory/IORegisters.hpp"
 
 CPU::CPU(Emulator &emulator) :
@@ -15,7 +14,7 @@ CPU::CPU(Emulator &emulator) :
     registerHL(registerH, registerL)
 {}
 
-Cycles CPU::executeOpcode(uint8_t opcode, uint16_t opcodePC)
+Cycles CPU::executeOpcode(uint8_t opcode)
 {
     uint8_t cbOpcode;
     // We're executing a new instruction,
@@ -27,9 +26,9 @@ Cycles CPU::executeOpcode(uint8_t opcode, uint16_t opcodePC)
     if (opcode == cpu::OPCODE_CB_PREFIX)
     {
         cbOpcode = getByteFromPC();
-        return executeCBOpcode(cbOpcode, opcodePC);
+        return executeCBOpcode(cbOpcode);
     }
-    return executeNormalOpcode(opcode, opcodePC);
+    return executeNormalOpcode(opcode);
 }
 
 Cycles CPU::tick()
@@ -71,10 +70,9 @@ Cycles CPU::tick()
         return Cycles(cpu::INTERRUPT_DISPATCH_CYCLES);
     }
 
-    const uint16_t opcodePC = pc.getValue();
-    if (emulator.debugHooks && pauseBefore(opcodePC)) return Cycles(0);
+    if (emulator.debugHooks && pauseBefore(pc.getValue())) return Cycles(0);
     const uint8_t opcode = getByteFromPC();
-    Cycles cycles = executeOpcode(opcode, opcodePC);
+    Cycles cycles = executeOpcode(opcode);
 
     if (imeEnableDelay > 0)
     {
@@ -322,7 +320,7 @@ void CPU::setFlagCarry(bool isSet)
 
 bool CPU::isConditon(Condition condition)
 {
-    bool shouldBranch;
+    bool shouldBranch = false;
 
     switch (condition)
     {
@@ -369,7 +367,7 @@ void CPU::stackPop(WordValue &targetRegister)
     targetRegister.set(value);
 }
 
-Cycles CPU::executeNormalOpcode(uint8_t opcode, uint16_t opcodePC)
+Cycles CPU::executeNormalOpcode(uint8_t opcode)
 {
     switch (opcode)
     {
@@ -393,7 +391,7 @@ Cycles CPU::executeNormalOpcode(uint8_t opcode, uint16_t opcodePC)
     return !branchTaken ? cpu::OPCODE_CYCLES[opcode] : cpu::OPCODE_CYCLES_BRANCHED[opcode];
 }
 
-Cycles CPU::executeCBOpcode(const uint8_t opcode, uint16_t opcodePC)
+Cycles CPU::executeCBOpcode(const uint8_t opcode)
 {
     switch (opcode)
     {

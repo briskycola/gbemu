@@ -1,9 +1,7 @@
 #pragma once
 
 #include <QListWidget>
-#include <cstdint>
 #include "Frontend/Debugger/DebuggerViewListener.hpp"
-#include <utility>
 
 class Emulator;
 

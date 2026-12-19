@@ -15,6 +15,7 @@
 #include <QCloseEvent>
 #include <QDebug>
 #include <QDir>
+#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHostAddress>
@@ -26,39 +27,84 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QNetworkInterface>
+#include <QSaveFile>
 #include <QSignalBlocker>
 #include <QStringList>
 #include <QTimer>
 #include <algorithm>
 #include <cstdlib>
 #include <exception>
-#include <fstream>
-#include <iterator>
+#include <stdexcept>
 #include <utility>
 
 std::string MainWindow::getSaveFilename(const std::string &filename) { return filename + ".battery"; }
 
-bool MainWindow::fileExists(const std::string &filename)
+bool MainWindow::writeFile(const QString &filename, const std::vector<uint8_t> &data)
 {
-    std::ifstream file(filename.c_str(), std::ios::binary);
-    return file.good();
+    QSaveFile file(filename);
+    // Where only the file itself can be written, not its folder, write it in place
+    file.setDirectWriteFallback(true);
+    if (!file.open(QIODevice::WriteOnly)) return false;
+    file.write(reinterpret_cast<const char *>(data.data()), static_cast<qint64>(data.size()));
+    return file.commit();
 }
 
-void MainWindow::saveBatteryState(Emulator *emulator, const std::string &filename)
+bool MainWindow::saveBattery()
 {
-    if (!emulator) return;
+    if (!emulator) return true;
     // Only cartridges with a battery keep anything when switched off
     const std::vector<uint8_t> saveData = emulator->getSaveData();
-    if (saveData.empty()) return;
-    // Save files are raw bytes, so always open them in binary mode.
-    std::ofstream outputFile(getSaveFilename(filename), std::ios::binary);
-    std::copy(saveData.begin(), saveData.end(), std::ostreambuf_iterator<char>(outputFile));
+    if (saveData.empty()) return true;
+    const std::vector<uint8_t> &ram = emulator->getCartridgeRAM();
+    if (!writeFile(QString::fromStdString(getSaveFilename(currentROMPath)), saveData)) return ram == savedRAM;
+    savedRAM = ram;
+    unsavedChecks = 0;
+    autosaveFailed = false;
+    return true;
+}
+
+bool MainWindow::saveBatteryOrAsk()
+{
+    if (saveBattery()) return true;
+    const QString filename = QString::fromStdString(getSaveFilename(currentROMPath));
+    return QMessageBox::warning(this, tr("bitrex"),
+        tr("Could not write the game's save to %1\n\nContinue without saving? "
+           "The game's unsaved progress will be lost.").arg(QDir::toNativeSeparators(filename)),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
+}
+
+// A game takes a while to write its save, and half of one is no use, so this
+// waits until the RAM is the same for two checks in a row. Some games use
+// their RAM all the time, so it doesn't wait forever.
+void MainWindow::autosaveBattery()
+{
+    if (!emulator || !emulator->getCartridgeInfo().hasBattery) return;
+    const std::vector<uint8_t> &ram = emulator->getCartridgeRAM();
+    if (ram == savedRAM)
+    {
+        unsavedChecks = 0;
+        return;
+    }
+    const bool settled = ram == checkedRAM;
+    checkedRAM = ram;
+    unsavedChecks++;
+    if (!settled && unsavedChecks < mainwindow::MAX_UNSAVED_CHECKS) return;
+    if (saveBattery() || autosaveFailed) return;
+    // It is tried again at each check, but only mentioned once
+    autosaveFailed = true;
+    screen->showMessage(tr("Could not write the game's save"));
 }
 
 std::vector<uint8_t> MainWindow::loadBatterySave(const std::string &filename)
 {
-    const std::string saveFile = getSaveFilename(filename);
-    return fileExists(saveFile) ? readFile(saveFile) : std::vector<uint8_t>{};
+    QFile file(QString::fromStdString(getSaveFilename(filename)));
+    if (!file.exists()) return {};
+    if (!file.open(QIODevice::ReadOnly))
+        throw std::runtime_error("its save, " + getSaveFilename(filename) + ", can't be read");
+    const QByteArray saveData = file.readAll();
+    if (file.error() != QFileDevice::NoError)
+        throw std::runtime_error("its save, " + getSaveFilename(filename) + ", can't be read");
+    return std::vector<uint8_t>(saveData.begin(), saveData.end());
 }
 
 QString MainWindow::getSaveStateFilename(const std::string &romPath)
@@ -112,10 +158,7 @@ bool MainWindow::canUseSaveStates()
 void MainWindow::saveStateTo(const QString &filename)
 {
     const std::vector<uint8_t> state = emulator->saveState();
-    std::ofstream file(filename.toStdString(), std::ios::binary);
-    file.write(reinterpret_cast<const char *>(state.data()), static_cast<std::streamsize>(state.size()));
-    file.close();
-    if (!file)
+    if (!writeFile(filename, state))
     {
         showError(tr("Could not save the state to %1").arg(QDir::toNativeSeparators(filename)));
         return;
@@ -326,6 +369,10 @@ MainWindow::MainWindow(QWidget *parent)
     connect(timer, &QTimer::timeout, this, &MainWindow::runFrame);
     frameClock.start();
     timer->start(1);
+
+    batteryTimer = new QTimer(this);
+    connect(batteryTimer, &QTimer::timeout, this, &MainWindow::autosaveBattery);
+    batteryTimer->start(mainwindow::BATTERY_CHECK_MILLISECONDS);
 }
 
 void MainWindow::frameFinished(const FrameBuffer &frame)
@@ -370,7 +417,7 @@ void MainWindow::showDebuggerWindow()
 
 void MainWindow::askToCloseROM()
 {
-    if (confirmUnplug()) closeROM();
+    if (confirmUnplug() && saveBatteryOrAsk()) closeROM();
 }
 
 // Linked players pause together
@@ -514,8 +561,8 @@ void MainWindow::fatalError(const QString &message)
     QString text = tr("bitrex ran into an error it can't recover from and has to close.\n\n%1").arg(message);
     if (emulator)
     {
-        if (!emulator->getSaveData().empty()) text += tr("\n\nThe game's save was written before closing.");
-        saveBatteryState(emulator.get(), currentROMPath);
+        if (!saveBattery()) text += tr("\n\nThe game's save could not be written.");
+        else if (!emulator->getSaveData().empty()) text += tr("\n\nThe game's save was written before closing.");
         // Closing the window must not run or save it again
         link->unplug();
         link->linkCable().gameStopped();
@@ -552,7 +599,7 @@ void MainWindow::reportUncaughtException()
 void MainWindow::closeROM()
 {
     if (!emulator) return;
-    saveBatteryState(emulator.get(), currentROMPath);
+    saveBattery();
     link->linkCable().gameStopped();
     link->sendPending();
     debuggerWindow->setEmulator(nullptr);
@@ -588,7 +635,7 @@ bool MainWindow::openROM(const QString &filename)
         showError(tr("Could not load ROM: %1").arg(filename));
         return false;
     }
-    if (emulator) saveBatteryState(emulator.get(), currentROMPath);
+    if (!saveBatteryOrAsk()) return false;
 
     std::unique_ptr<Emulator> newEmulator;
     Console console = Console::GameBoy;
@@ -625,6 +672,10 @@ bool MainWindow::openROM(const QString &filename)
     closeROM();
     emulator = std::move(newEmulator);
     currentROMPath = path;
+    savedRAM = emulator->getCartridgeRAM();
+    checkedRAM = savedRAM;
+    unsavedChecks = 0;
+    autosaveFailed = false;
     debuggerWindow->setEmulator(emulator.get(), filename);
     screen->setEmulator(emulator.get());
     // Only an original Game Boy shows plain shades, which can be recolored
@@ -925,6 +976,6 @@ bool MainWindow::confirmUnplug()
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    if (confirmUnplug()) QMainWindow::closeEvent(event);
+    if (confirmUnplug() && saveBatteryOrAsk()) QMainWindow::closeEvent(event);
     else event->ignore();
 }

@@ -3,7 +3,6 @@
 #include <QAbstractScrollArea>
 #include <cstdint>
 #include "Frontend/Debugger/DebuggerViewListener.hpp"
-#include <utility>
 #include <vector>
 
 class Debugger;

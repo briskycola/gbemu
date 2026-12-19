@@ -9,7 +9,6 @@
 #include "Core/Memory/IORegisters.hpp"
 #include "Core/Common/Common.hpp"
 #include <algorithm>
-#include <iostream>
 
 
 MMU::MMU(Emulator &emulator) :

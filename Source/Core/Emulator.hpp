@@ -157,6 +157,9 @@ class Emulator
         // What the cartridge's battery keeps (RAM, and the MBC3 clock); empty
         // for cartridges without a battery
         std::vector<uint8_t> getSaveData() const;
+        // The cartridge's RAM alone, which only changes when the game writes
+        // to it. The clock in getSaveData() changes all the time.
+        const std::vector<uint8_t> &getCartridgeRAM() const { return cartridge->getCartridgeRAM(); }
         // The game's cartridge header: its title, controller and sizes
         const CartridgeInfo &getCartridgeInfo() const { return cartridge->info(); }
         std::vector<int16_t> takeAudioSamples();

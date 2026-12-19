@@ -2,7 +2,6 @@
 
 #include "Core/Cartridge/CartridgeMetadata.hpp"
 #include "Core/Common/Address.hpp"
-#include "Core/Common/Register.hpp"
 #include <vector>
 #include <memory>
 

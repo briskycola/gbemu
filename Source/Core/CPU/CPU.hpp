@@ -435,9 +435,9 @@ class CPU
         // by bus accesses, and resets the count
         uint32_t takeBusCycles();
 
-        Cycles executeOpcode(uint8_t opcode, uint16_t opcodePC);
-        Cycles executeNormalOpcode(uint8_t opcode, uint16_t opcodePC);
-        Cycles executeCBOpcode(uint8_t opcode, uint16_t opcodePC);
+        Cycles executeOpcode(uint8_t opcode);
+        Cycles executeNormalOpcode(uint8_t opcode);
+        Cycles executeCBOpcode(uint8_t opcode);
 
         ByteRegister interruptFlag;
         ByteRegister interruptEnabled;

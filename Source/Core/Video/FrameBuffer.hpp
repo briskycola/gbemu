@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Core/Common/Common.hpp"
 #include "Core/Video/Color.hpp"
 #include <vector>
 

@@ -5,7 +5,6 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QtGlobal>
-#include <utility>
 
 QString ChatSettings::effectiveAPIKey() const
 {

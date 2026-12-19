@@ -20,7 +20,6 @@
 #include <QSlider>
 #include <QStackedWidget>
 #include <QVBoxLayout>
-#include <utility>
 #include <vector>
 
 namespace settings_dialog
@@ -458,5 +457,5 @@ void SettingsDialog::restoreDefaultKeys()
 {
     for (size_t button = 0; button < input::BUTTON_COUNT; button++)
         buttonKeyButtons[button]->setKey(input::DEFAULT_BUTTON_KEYS[button]);
-        fastForwardKeyButton->setKey(input::DEFAULT_FAST_FORWARD_KEY);
+    fastForwardKeyButton->setKey(input::DEFAULT_FAST_FORWARD_KEY);
 }

@@ -1,9 +1,7 @@
 #pragma once
 
 #include <QWidget>
-#include <cstdint>
 #include "Frontend/Debugger/DebuggerViewListener.hpp"
-#include <utility>
 
 namespace breakpoints_view
 {

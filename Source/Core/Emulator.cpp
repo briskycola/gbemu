@@ -1,6 +1,5 @@
 #include "Core/Emulator.hpp"
 #include "Core/IO/LinkCable.hpp"
-#include "Core/Memory/IORegisters.hpp"
 #include "Core/Cartridge/CartridgeMetadata.hpp"
 #include "Core/Common/StateArchive.hpp"
 #include <algorithm>

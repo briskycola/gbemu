@@ -7,7 +7,7 @@
 #include "Core/Memory/IORegisters.hpp"
 #include <algorithm>
 #include <chrono>
-#include <iostream>
+#include <stdexcept>
 
 
 Cartridge::Cartridge(std::vector<uint8_t> rom, const std::vector<uint8_t> &save,
