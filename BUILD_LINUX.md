@@ -1,7 +1,8 @@
 # Building bitrex on Linux
 
 This guide covers building bitrex from source on the major Linux distributions, with GCC or Clang,
-CMake and the Qt 6 packages your distribution provides.
+CMake and the Qt 6 packages your distribution provides. The steps are the same on Intel, AMD and
+64-bit ARM computers, and bitrex is built for the computer's own processor.
 
 - [Supported distributions](#supported-distributions)
 - [Requirements](#requirements)

@@ -6,9 +6,9 @@ bitrex builds on Windows in one of two ways:
   and stays inside the repository, so nothing is installed system-wide.
 - [MSYS2 UCRT64](#msys2-ucrt64), with GCC or Clang and MSYS2's Qt.
 
-Both build for 64-bit x86 Windows (x64). bitrex builds in Release, which is optimized for playing
-games, or Debug, which is for debugging the emulator. CMake's other two build types, RelWithDebInfo
-and MinSizeRel, work too.
+MSVC builds for the PC's own processor: x64 (Intel or AMD) or ARM64. MSYS2 UCRT64 builds only for
+x64. bitrex builds in Release, which is optimized for playing games, or Debug, which is for
+debugging the emulator. CMake's other two build types, RelWithDebInfo and MinSizeRel, work too.
 
 Contents:
 
@@ -40,7 +40,7 @@ Contents:
 
 ### Requirements
 
-- Windows on an x64 PC
+- Windows on an x64 or ARM64 PC
 - Visual Studio 2026 with the **Desktop development with C++** workload. It includes MSVC, CMake,
   Ninja and vcpkg.
 - Git
@@ -80,6 +80,8 @@ Everything vcpkg makes stays in the `.vcpkg/` folder of the repository, not in y
 - `.vcpkg/archives`: built packages, reused instead of building them again
 - `.vcpkg/installed-x64-windows`: Qt with Debug and Release
 - `.vcpkg/installed-x64-windows-release`: Qt with only Release
+- `.vcpkg/installed-arm64-windows`: on an ARM64 PC, Qt with Debug and Release. vcpkg has no
+  Release-only Qt for ARM64, so every build type uses this one.
 
 Building Qt takes a while the first time. Later configures reuse it. Delete `.vcpkg/` to remove it
 all.

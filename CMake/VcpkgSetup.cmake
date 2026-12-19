@@ -95,6 +95,8 @@ endfunction()
 #   (x64-windows-release).
 # - -DCMAKE_BUILD_TYPE=Debug: the folder builds only Debug. vcpkg can't build
 #   a Qt only for Debug, so it builds both (x64-windows).
+# On an ARM PC it is always arm64-windows, with both: vcpkg has no
+# Release-only triplet for ARM.
 # The host triplet matches, so vcpkg builds Qt's tools with the same Qt.
 function(bitrex_vcpkg_choose_triplet out_triplet)
     set(build_type "${CMAKE_BUILD_TYPE}")
@@ -106,7 +108,10 @@ function(bitrex_vcpkg_choose_triplet out_triplet)
         set(build_type Release)
     endif()
 
-    if(NOT build_type OR build_type STREQUAL "Debug")
+    cmake_host_system_information(RESULT processor QUERY OS_PLATFORM)
+    if(processor STREQUAL "ARM64")
+        set(triplet arm64-windows)
+    elseif(NOT build_type OR build_type STREQUAL "Debug")
         set(triplet x64-windows)
     else()
         set(triplet x64-windows-release)
