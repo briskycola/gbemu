@@ -206,9 +206,9 @@ Instruction Debugger::disassemble(uint16_t address) const
     return Disassembler::disassemble(address, bytes, this);
 }
 
-bool Debugger::pauseFor(PauseReason reason)
+bool Debugger::pauseFor(PauseReason newReason)
 {
-    reason = reason;
+    reason = newReason;
     mode = Mode::Run;
     return true;
 }

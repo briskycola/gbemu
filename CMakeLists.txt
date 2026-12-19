@@ -34,6 +34,8 @@ if(MSVC)
     # Debug keep CMake's defaults (/O2 and /Od).
     add_compile_options(/utf-8 /permissive-)
 else()
+    # Show the compiler's warnings, which can point out real bugs
+    add_compile_options(-Wall -Wextra)
     # Release builds use -O2, Debug builds -Og (debuggable, but fast enough to play)
     set(CMAKE_CXX_FLAGS_RELEASE "-O2")
     set(CMAKE_CXX_FLAGS_DEBUG "-g -Og")

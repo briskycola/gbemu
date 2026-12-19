@@ -1,4 +1,5 @@
 #include "Debugger/Symbols.hpp"
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 
@@ -50,7 +51,8 @@ size_t Symbols::read(const std::string &text)
 
 bool Symbols::load(const std::string &path)
 {
-    std::ifstream file(path, std::ios::binary);
+    // The path is UTF-8, which Windows wouldn't assume of a plain string
+    std::ifstream file(std::filesystem::u8path(path), std::ios::binary);
     if (!file) return false;
     std::ostringstream text;
     text << file.rdbuf();

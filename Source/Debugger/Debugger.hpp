@@ -126,7 +126,7 @@ class Debugger : public DebugHooks, public AddressLabels
         WatchHit watchHit;
 
         // Pauses with this reason, and goes back to Mode::Run
-        bool pauseFor(PauseReason reason);
+        bool pauseFor(PauseReason newReason);
         // Before a command lets the CPU go on: the instruction paused before
         // runs without the debugger being asked about it
         void prepareToGo();

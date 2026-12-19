@@ -1,4 +1,5 @@
 #include "Core/Common/File.hpp"
+#include <filesystem>
 #include <fstream>
 #include <vector>
 #include <cstdint>
@@ -15,7 +16,10 @@ std::vector<uint8_t> readFile(const std::string &filename)
     // straight to the end of the file.
     //
     // This will easily give us the size of the file.
-    romFile.open(filename.c_str(), std::ios::binary | std::ios::ate);
+    //
+    // Windows would read a plain string in its legacy encoding,
+    // which can't name every file, so say that it is UTF-8.
+    romFile.open(std::filesystem::u8path(filename), std::ios::binary | std::ios::ate);
     // A file that can't be opened reads as empty, which the caller reports
     if (!romFile) return romData;
 
@@ -31,7 +35,7 @@ std::vector<uint8_t> readFile(const std::string &filename)
     // and read the entire ROM file from start
     // to finish
     romFile.seekg(0, std::ios::beg);
-    romFile.read(&fileContents[0], static_cast<std::streamsize>(readPosition));
+    romFile.read(fileContents.data(), static_cast<std::streamsize>(readPosition));
     romFile.close();
 
     // Store the file contents to a
