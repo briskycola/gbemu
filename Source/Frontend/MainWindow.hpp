@@ -142,6 +142,8 @@ class MainWindow final : public QMainWindow, private VBlankListener, private Set
         void resizeToSettingsScale();
         void showSerialWindow();
         void showDebuggerWindow();
+        // Help > About bitrex: the version, license and credits
+        void showAbout();
         // File > Close ROM, after asking if the link cable is in use
         void askToCloseROM();
         void pauseToggled(bool paused);

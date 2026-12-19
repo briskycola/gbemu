@@ -25,6 +25,8 @@ int main(int argc, char **argv)
     QApplication application(argc, argv);
     application.setApplicationName("bitrex");
     application.setApplicationDisplayName("bitrex");
+    // The version in CMakeLists.txt, which Help > About bitrex shows
+    application.setApplicationVersion(QStringLiteral(BITREX_VERSION));
     // On Linux, the .desktop file that cmake --install puts in the
     // applications menu. Wayland shows its icon for bitrex's windows.
     QGuiApplication::setDesktopFileName(QStringLiteral(BITREX_APP_ID));

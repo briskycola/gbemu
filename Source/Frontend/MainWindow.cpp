@@ -13,6 +13,7 @@
 #include <QAudioFormat>
 #include <QAudioSink>
 #include <QCloseEvent>
+#include <QCoreApplication>
 #include <QDebug>
 #include <QDir>
 #include <QFile>
@@ -27,6 +28,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QNetworkInterface>
+#include <QPixmap>
 #include <QSaveFile>
 #include <QSignalBlocker>
 #include <QStringList>
@@ -354,6 +356,17 @@ MainWindow::MainWindow(QWidget *parent)
     settingsAction->setShortcut(QKeySequence::Preferences);
     settingsAction->setMenuRole(QAction::PreferencesRole);
     connect(settingsAction, &QAction::triggered, this, &MainWindow::openEmulationSettings);
+
+    // macOS moves About to the app menu
+#ifdef Q_OS_MACOS
+    QMenu *helpMenu = fileMenu;
+#else
+    QMenu *helpMenu = menuBar()->addMenu(tr("&Help"));
+#endif
+    QAction *aboutAction = helpMenu->addAction(tr("&About bitrex"));
+    aboutAction->setMenuRole(QAction::AboutRole);
+    connect(aboutAction, &QAction::triggered, this, &MainWindow::showAbout);
+
     resizeToScale(settings.windowScale);
     // Size it again once it is on screen, from the menu bar's real height
     QTimer::singleShot(0, this, &MainWindow::resizeToSettingsScale);
@@ -413,6 +426,23 @@ void MainWindow::showDebuggerWindow()
     debuggerWindow->show();
     debuggerWindow->raise();
     debuggerWindow->activateWindow();
+}
+
+void MainWindow::showAbout()
+{
+    QMessageBox about(this);
+    about.setWindowTitle(tr("About bitrex"));
+    about.setIconPixmap(QPixmap(QStringLiteral(":/icons/bitrex-64.png")));
+    about.setTextFormat(Qt::RichText);
+    about.setText(tr("<h3>bitrex %1</h3><p>A Game Boy and Game Boy Color emulator</p>")
+                      .arg(QCoreApplication::applicationVersion()));
+    about.setInformativeText(tr(
+        "<p>Logo designed by Riley White</p>"
+        "<p>Free software under the GNU General Public License v3.0, with no warranty</p>"
+        "<p>Made with Qt %1</p>"
+        "<p><a href=\"%2\">%2</a></p>")
+        .arg(QString::fromLatin1(qVersion()), QStringLiteral("https://github.com/briskycola/gbemu")));
+    about.exec();
 }
 
 void MainWindow::askToCloseROM()

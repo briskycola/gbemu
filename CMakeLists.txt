@@ -6,7 +6,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 # before project(), which runs vcpkg install.
 include(VcpkgSetup)
 
-project(bitrex)
+project(bitrex VERSION 1.0.0)
 
 include(DeployQt)
 
@@ -70,7 +70,7 @@ bitrex_deploy_qt(bitrex)
 # bitrex's ID: the macOS app's identifier, and on Linux the name of its
 # .desktop file and icons, which Wayland matches its windows to
 set(BITREX_APP_ID io.github.briskycola.bitrex)
-target_compile_definitions(bitrex PRIVATE BITREX_APP_ID="${BITREX_APP_ID}")
+target_compile_definitions(bitrex PRIVATE BITREX_APP_ID="${BITREX_APP_ID}" BITREX_VERSION="${PROJECT_VERSION}")
 
 # Icons, made from icons/bitrex.svg. The PNGs are built into bitrex for its
 # windows' icon, and on Linux installed into the icon theme.
